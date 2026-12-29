@@ -23,7 +23,7 @@ use openai_tools::common::{message::Message, role::Role, models::ChatModel};
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let response = ChatCompletion::new()
-        .model(ChatModel::Gpt5Mini)
+        .model(ChatModel::Gpt6_1Terra)
         .messages(vec![Message::from_string(Role::User, "Hello!")])
         .chat()
         .await?;
@@ -141,20 +141,20 @@ runtime `model_not_found`.
 
 | Enum | API | Variants |
 |------|-----|----------|
-| `ChatModel` | Chat, Responses | **GPT-6.2**: `Gpt6_2Astra`, `Gpt6_2Sol`<br>**GPT-6.1**: `Gpt6_1Sol`, `Gpt6_1Terra`<br>**GPT-6**: `Gpt6Astra`, `Gpt6Sol`, `Gpt6Luna`<br>**Instant**: `ChatLatest`<br>**GPT-5.6**: `Gpt5_6` (alias to Sol), `Gpt5_6Sol`, `Gpt5_6Terra`, `Gpt5_6Luna`<br>**GPT-5.5**: `Gpt5_5`, `Gpt5_5Pro`<br>**GPT-5.4**: `Gpt5_4`, `Gpt5_4Pro`, `Gpt5_4Mini`, `Gpt5_4Nano`<br>**GPT-5.3**: `Gpt5_3ChatLatest`<br>**Codex**: `Gpt5_3Codex`, `Gpt5_2Codex`, `Gpt5_1Codex`, `Gpt5_1CodexMax`<br>**GPT-5**: `Gpt5`, `Gpt5Pro`, `Gpt5_2`, `Gpt5_2ChatLatest`, `Gpt5_2Pro`, `Gpt5_1`, `Gpt5_1ChatLatest`, `Gpt5Mini`, `Gpt5Nano`<br>**Search**: `Gpt5SearchApi`, `Gpt4oSearchPreview`, `Gpt4oMiniSearchPreview`<br>**Audio**: `GptAudio`, `GptAudio1_5`, `GptAudioMini`<br>**GPT-4.1 / 4o / 4 / 3.5**: `Gpt4_1`, `Gpt4_1Mini`, `Gpt4_1Nano`, `Gpt4o`, `Gpt4oMini`, `Gpt4oAudioPreview`, `Gpt4Turbo`, `Gpt4`, `Gpt3_5Turbo`, `Gpt3_5Turbo16k`<br>**o-series**: `O1`, `O1Pro`, `O3`, `O3Pro`, `O3Mini`, `O4Mini`<br>`Custom(String)` |
+| `ChatModel` | Chat, Responses | **GPT-6.3**: `Gpt6_3Astra`<br>**GPT-6.2**: `Gpt6_2Astra`, `Gpt6_2Sol`<br>**GPT-6.1**: `Gpt6_1Sol`, `Gpt6_1Terra`<br>**GPT-6**: `Gpt6Astra`, `Gpt6Sol`, `Gpt6Luna` (Chat default)<br>**Instant**: `ChatLatest`<br>**GPT-5.6**: `Gpt5_6` (alias to Sol), `Gpt5_6Sol`, `Gpt5_6Terra`, `Gpt5_6Luna`<br>**GPT-5.5**: `Gpt5_5`, `Gpt5_5Pro`<br>**GPT-5.4**: `Gpt5_4`, `Gpt5_4Pro`, `Gpt5_4Mini`, `Gpt5_4Nano`<br>**GPT-5.3**: `Gpt5_3ChatLatest`<br>**Codex**: `Gpt5_3Codex`, `Gpt5_2Codex`, `Gpt5_1Codex`, `Gpt5_1CodexMax`<br>**GPT-5**: `Gpt5`, `Gpt5Pro`, `Gpt5_2`, `Gpt5_2ChatLatest`, `Gpt5_2Pro`, `Gpt5_1`, `Gpt5_1ChatLatest`, `Gpt5Mini`, `Gpt5Nano`<br>**Search**: `Gpt5SearchApi`, `Gpt4oSearchPreview`, `Gpt4oMiniSearchPreview`<br>**Audio**: `GptAudio`, `GptAudio1_5`, `GptAudioMini`<br>**GPT-4.1 / 4o / 4 / 3.5**: `Gpt4_1`, `Gpt4_1Mini`, `Gpt4_1Nano`, `Gpt4o`, `Gpt4oMini`, `Gpt4oAudioPreview`, `Gpt4Turbo`, `Gpt4`, `Gpt3_5Turbo`, `Gpt3_5Turbo16k`<br>**o-series**: `O1`, `O1Pro`, `O3`, `O3Pro`, `O3Mini`, `O4Mini`<br>`Custom(String)` |
 | `EmbeddingModel` | Embedding | `TextEmbedding3Small`, `TextEmbedding3Large`, `TextEmbeddingAda002` |
-| `RealtimeModel` | Realtime | `GptRealtime2_1`, `GptRealtime2_1Mini`, `GptRealtime2`, `GptRealtime1_5`, `GptRealtime`, `GptRealtimeMini`, `GptRealtimeTranslate`, `GptRealtime_2025_08_28` (default), `Custom(String)` |
-| `ImageModel` | Images | `GptImage1` (default), `GptImage1Mini`, `GptImage1_5`, `GptImage2`, `GptImage2_5Flare`, `GptImage2_5Sunburst`, `GptImage2_6Flare`, `GptImage2_6Sunburst`, `ChatGptImageLatest`, `DallE2`, `DallE3` |
-| `LiveModel` | Live | `GptLive1` (default), `GptLive1_1`, `Custom(String)` |
+| `RealtimeModel` | Realtime | `GptRealtime2_1` (default), `GptRealtime2_1Mini`, `GptRealtime2`, `GptRealtime1_5`, `GptRealtime`, `GptRealtimeMini`, `GptRealtimeTranslate`, `GptRealtime_2025_08_28`, `Custom(String)` |
+| `ImageModel` | Images | `GptImage1`, `GptImage1Mini`, `GptImage1_5`, `GptImage2`, `GptImage2_5Flare`, `GptImage2_5Sunburst`, `GptImage2_6Flare`, `GptImage2_6Sunburst` (default), `ChatGptImageLatest`, `DallE2`, `DallE3` |
+| `LiveModel` | Live | `GptLive1`, `GptLive1_1` (default), `GptLive1_2`, `Custom(String)` |
 | `VideoModel` | Videos | `Sora2` (default), `Sora2Pro` |
 | `TtsModel` | Audio | `Tts1`, `Tts1Hd`, `Tts1_1106`, `Tts1Hd1106`, `Gpt4oMiniTts` |
-| `SttModel` | Audio | `Whisper1`, `Gpt4oTranscribe`, `Gpt4oMiniTranscribe`, `Gpt4oTranscribeDiarize`, `GptTranscribe`, `GptLiveTranscribe`, `GptRealtimeWhisper` |
+| `SttModel` | Audio | `Whisper1`, `Gpt4oTranscribe`, `Gpt4oMiniTranscribe`, `Gpt4oTranscribeDiarize`, `GptTranscribe` (default), `GptLiveTranscribe`, `GptRealtimeWhisper` |
 | `FineTuningModel` | Fine-tuning | `Gpt41_2025_04_14`, `Gpt41Mini_2025_04_14`, `Gpt41Nano_2025_04_14`, `Gpt4o_2024_08_06`, `Gpt4oMini_2024_07_18`, `Babbage002`, `Davinci002`, etc. |
 
 ```rust
 use openai_tools::common::models::ChatModel;
 
-chat.model(ChatModel::Gpt6Astra);                    // Latest flagship
+chat.model(ChatModel::Gpt6_3Astra);                    // Latest flagship
 chat.model(ChatModel::Gpt6_1Sol);                    // Latest Sol model
 chat.model(ChatModel::Gpt6Luna);                     // Most cost-efficient
 responses.model(ChatModel::Gpt5_5Pro);               // Responses API only
@@ -163,27 +163,24 @@ chat.model(ChatModel::custom("ft:gpt-4.1-mini:my-org::abc123"));  // Fine-tuned
 
 ### Parameter Restrictions by Model Family
 
-The library validates parameters per model and drops unsupported ones with a
-`tracing::warn!` instead of letting the API reject the request.
+Chat Completions checks the final model and reasoning effort before sending a
+request. It logs a warning for each unsupported parameter it omits.
 
-| Family | `temperature` / `top_p` / penalties | `n > 1` | `reasoning` | Detect with |
-|--------|:--:|:--:|:--:|---|
-| Standard (GPT-4o, GPT-4.1, `gpt-audio`, ...) | Yes | Yes | No | - |
-| Reasoning (GPT-6, GPT-5.x, `*-codex`, o-series) | No (fixed) | Yes | Yes | `is_reasoning_model()` |
-| Search (`gpt-5-search-api`, `gpt-4o-*-search-preview`) | No (fixed) | No | No | `is_search_model()` |
+| Family | `temperature` / `top_p` / penalties | `n` | Detect with |
+|--------|---|---|---|
+| Standard models (including `chat-latest`) | Supported | Multiple choices | |
+| Reasoning models | Fixed defaults, or configurable on confirmed models with effort `none` | Multiple choices, except GPT-6.3 Astra, GPT-6.2 Astra, and GPT-6.2 Sol, which omit `n` | `is_reasoning_model()` |
+| Search models | Fixed defaults | Only `1` is sent | `is_search_model()` |
 
-Two things are easy to get wrong here:
+GPT-5.6 (including the Sol, Terra, and Luna variants), GPT-6 Sol, GPT-6 Luna,
+and GPT-6.1 Terra accept `reasoning_effort: "none"`. At that setting they
+accept `temperature`, `top_p`, both penalties, `logprobs`, and `top_logprobs`.
+`logit_bias` is omitted even with effort `none`. When tools are present
+and effort is unset, the client selects `none` for these models. The API
+rejects function tools on these models at other effort levels.
 
-- The **chat-latest aliases** (`chat-latest`, `gpt-5.1-chat-latest`,
-  `gpt-5.2-chat-latest`, `gpt-5.3-chat-latest`) point at non-reasoning "Instant" models, so they
-  accept the **full** standard parameter set. The versioned aliases do so despite
-  the `gpt-5` prefix.
-- **Search models** reject the same sampling parameters as reasoning models, and
-  also `n > 1`, but expose no `reasoning` parameter, so they are a separate category.
-
-**Responses API only** (no Chat Completions endpoint): `gpt-5.5-pro`,
-`gpt-5.4-pro`, `gpt-5.2-pro`, `gpt-5-pro`, `o3-pro`, and every `*-codex` model.
-
+GPT-6 Astra, GPT-6.1 Sol, GPT-6.2 Astra and Sol, and GPT-6.3 Astra require
+the Responses API for function tools.
 
 ## Chat Completions API
 
@@ -197,9 +194,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let mut chat = ChatCompletion::new();
     let response = chat
-        .model(ChatModel::Gpt5Mini)
+        .model(ChatModel::Gpt6_1Terra)
         .messages(messages)
-        .temperature(0.7)
         .chat()
         .await?;
 
@@ -227,7 +223,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
 
     let response = chat
-        .model(ChatModel::Gpt5Mini)
+        .model(ChatModel::Gpt6_1Terra)
         .messages(vec![message])
         .chat()
         .await?;
@@ -249,7 +245,7 @@ use openai_tools::common::{message::Message, role::Role, models::ChatModel};
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut chat = ChatCompletion::new();
     let response = chat
-        .model(ChatModel::Gpt5Mini)
+        .model(ChatModel::Gpt6_1Terra)
         .messages(vec![Message::from_string(Role::User, "Hello!")])
         .safety_identifier("hashed-user-id")  // SHA-256 hash recommended
         .chat()
@@ -270,7 +266,7 @@ use openai_tools::common::models::ChatModel;
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut client = Responses::new();
     let response = client
-        .model(ChatModel::Gpt5Mini)
+        .model(ChatModel::Gpt6_1Terra)
         .str_message("What is the capital of France?")
         .complete()
         .await?;
@@ -291,7 +287,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut client = Responses::new();
 
     // Create a response with tool_choice and prompt caching
-    client.model(ChatModel::Gpt5Mini)
+    client.model(ChatModel::Gpt6_1Terra)
         .str_message("Hello!")
         .tool_choice(ToolChoice::Simple(ToolChoiceMode::Auto))
         .prompt_cache_key("my-cache-key")
@@ -308,7 +304,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let items = client.list_input_items(response_id, Some(10), None, None).await?;
 
     // Count input tokens before sending a request
-    let tokens = client.get_input_tokens("gpt-5-mini", serde_json::json!("Hello!")).await?;
+    let tokens = client.get_input_tokens("gpt-6.1-terra", serde_json::json!("Hello!")).await?;
     println!("Input tokens: {}", tokens.input_tokens);
 
     // Delete a response when done
@@ -368,7 +364,7 @@ use openai_tools::realtime::events::server::ServerEvent;
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut client = RealtimeClient::new();
     client
-        .model(RealtimeModel::GptRealtime_2025_08_28)
+        .model(RealtimeModel::GptRealtime2_1)
         .modalities(vec![Modality::Text, Modality::Audio])
         .voice(Voice::Alloy)
         .instructions("You are a helpful assistant.");
@@ -469,7 +465,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // Retrieve a specific model
-    let model = models.retrieve("gpt-5-mini").await?;
+    let model = models.retrieve("gpt-6.1-terra").await?;
     println!("Model: {}", model.id);
 
     Ok(())
@@ -544,7 +540,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let images = Images::new()?;
 
     let options = GenerateOptions {
-        model: Some(ImageModel::GptImage1Mini),
+        model: Some(ImageModel::GptImage2_6Flare),
         size: Some(ImageSize::Size1024x1024),
         quality: Some(ImageQuality::Low),
         ..Default::default()
@@ -563,7 +559,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 > `api.openai.com` - requests naming them fail with
 > `The model 'dall-e-3' does not exist.` The `DallE2` / `DallE3` variants are
 > kept because Azure OpenAI deployments can still serve them, and
-> `ImageModel::default()` is now `GptImage1`.
+> `ImageModel::default()` is `GptImage2_6Sunburst`.
 
 The GPT Image models differ from DALL-E in three ways:
 
@@ -636,7 +632,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Fine-tuning API
 
-Customize models with your training data:
+The self-serve fine-tuning API shut down on `api.openai.com` on 2026-12-15.
+The client and request types remain available for existing integrations.
 
 ```rust
 use openai_tools::fine_tuning::request::{FineTuning, CreateFineTuningJobRequest};
@@ -670,8 +667,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Videos API (Sora)
 
-Generate video clips with Sora. Generation is asynchronous: `create` queues the
-job and returns immediately, so poll until it settles before downloading.
+The Videos API shut down on `api.openai.com` on 2026-09-24. The client and
+request types remain available for existing integrations.
 
 ```rust
 use openai_tools::videos::request::{Videos, CreateVideoOptions, VideoSeconds, VideoSize};
@@ -757,6 +754,92 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 ## Update History
+
+<details>
+<summary>v4.0.0</summary>
+
+**Breaking changes**
+
+- Chat Completions and the Responses API now default to `ChatModel::Gpt6Luna`
+  (previously `Gpt4oMini`). In Chat Completions, without an explicit effort, custom sampling values such as `temperature` and `top_p` are omitted
+  by default. To enable sampling with Luna, use
+  `chat.reasoning_effort(ReasoningEffort::None)`, with `ReasoningEffort` from
+  `openai_tools::responses::request`. To restore the old model explicitly, use
+  `chat.model(ChatModel::Gpt4oMini)`. GPT-4o Mini is scheduled to shut down on
+  2027-01-14. The Responses API omits custom `temperature` and `top_p` for Luna,
+  as it does for every reasoning model.
+- `ImageModel::default()` is now `GptImage2_6Sunburst`. GPT Image returns base64
+  data. Decode it with `ImageData::as_bytes()`.
+- Realtime defaults to `GptRealtime2_1` and Live defaults to `GptLive1_1`.
+  Use `client.model(...)` to pin either client to a specific model.
+- File transcription defaults to `GptTranscribe` for JSON and text. It uses
+  `Whisper1` when no model is specified and the request asks for verbose JSON,
+  SRT, VTT, or timestamp granularities. Translation uses `Whisper1`.
+- Chat Completions omits `n` for GPT-6.3 Astra, GPT-6.2 Astra, and GPT-6.2 Sol,
+  including when the caller sets `n=1`.
+
+**Fixes**
+
+- **Fix**: every `/v1/responses` call failed with `invalid type: map, expected usize`
+  after the API added a nested `cache_write_tokens_details` object to
+  `usage.input_tokens_details`. Nested counts are now exposed under dotted keys,
+  such as `cache_write_tokens_details.ttl_12h_tokens`.
+- **Fix**: `temperature`, `top_p` and similar setters no longer discard values based on
+  the model set at that moment. Filtering now happens when the request is sent, so
+  the order of `.model(...)` and the other setters does not matter.
+- **Fix**: `n` is no longer sent to GPT-6.2 Astra and Sol, which reject it.
+
+**New models and options**
+
+- `ChatModel::Gpt6_3Astra` supports text, image, and audio input with a
+  1,050,000-token context and 128,000-token maximum output. Effort is
+  `low`, `medium`, `high`, or `xhigh` in Chat Completions. Responses also accepts
+  `max`.
+- `LiveModel::GptLive1_2` and additional Realtime `TranscriptionModel` variants:
+  `GptTranscribe`, `GptLiveTranscribe`, `GptRealtimeWhisper`, `Gpt4oTranscribe`,
+  `Gpt4oMiniTranscribe`, and `Custom(String)`. Omit `turn_detection` when using
+  `GptLiveTranscribe`.
+- Chat Completions serializes `reasoning_effort` and `top_p` at the top level.
+  `ChatModel::supports_reasoning_effort_none()` identifies confirmed models.
+  Custom GPT-6 IDs now participate in reasoning-model detection.
+
+**Deprecated**
+
+The following model variants remain available for Azure OpenAI deployments.
+
+| Shut down on api.openai.com | Variants | Replacement |
+|---|---|---|
+| 2025-10-27 | `TextModerationLatest` | `OmniModerationLatest` |
+| 2026-05-07 | `Gpt4oAudioPreview` | `GptAudio1_5` |
+| 2026-05-12 | `DallE2`, `DallE3` | `GptImage2_6Sunburst` |
+| 2026-07-23 | `Gpt5_1ChatLatest`, `Gpt5_2Codex`, `Gpt5_1Codex`, `Gpt5_1CodexMax` | `Gpt5_6Sol` |
+| 2026-08-10 | `Gpt5_3ChatLatest`, `Gpt5_2ChatLatest` | `Gpt5_6Sol` |
+| 2026-10-23 | `Gpt4_1Nano` | `Gpt5_6Luna` |
+| 2026-10-23 | `Gpt4Turbo`, `Gpt4`, `O1`, `O1Pro`, `O3Mini` | `Gpt5_6Sol` |
+| 2026-10-23 | `Gpt3_5Turbo`, `O4Mini` | `Gpt5_6Terra` |
+| 2026-10-23 | `GptImage1` | `GptImage2_6Sunburst` |
+| 2026-12-01 | `GptImage1Mini` | `GptImage2_6Flare` |
+| 2026-12-01 | `GptImage1_5`, `ChatGptImageLatest` | `GptImage2_6Sunburst` |
+| 2026-12-11 | `Gpt5`, `Gpt5Pro`, `O3`, `O3Pro` | `Gpt6_2Sol` |
+| 2026-12-11 | `Gpt5Mini` | `Gpt6_1Terra` |
+| 2026-12-11 | `Gpt5Nano` | `Gpt6Luna` |
+| Unavailable | `Gpt4oSearchPreview`, `Gpt4oMiniSearchPreview` | `Gpt5SearchApi` |
+| Unavailable | `Gpt3_5Turbo16k` | `Gpt5_6Terra` |
+
+- `Videos` is deprecated because the Videos API shut down on 2026-09-24.
+  `VideoModel::default()` remains `Sora2` for existing requests.
+- `FineTuning` is deprecated because the self-serve API shut down on
+  2026-12-15. Its model default remains `Gpt4oMini_2024_07_18` for existing requests.
+- TTS still defaults to `Tts1`. `tts-1`, `tts-1-hd`, and `gpt-4o-mini-tts`
+  are scheduled to shut down on 2027-01-06. There is no replacement on
+  `/v1/audio/speech`.
+
+**Not supported yet**
+
+- `video_read` and persistent reasoning.
+- GPT Live 1.2 video input, new voices, and `speech_eagerness`.
+
+</details>
 
 <details>
 <summary>v3.4.0</summary>
