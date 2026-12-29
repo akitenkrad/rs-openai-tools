@@ -94,8 +94,8 @@ mod tests {
     }
 
     #[test]
-    fn live_model_uses_gpt_live_1_and_preserves_custom_ids() {
-        assert_eq!(LiveModel::default(), LiveModel::GptLive1);
+    fn live_model_ids_round_trip_and_default_to_gpt_live_1_1() {
+        assert_eq!(LiveModel::default(), LiveModel::GptLive1_1);
         assert_eq!(LiveModel::GptLive1.as_str(), "gpt-live-1");
         assert_eq!(LiveModel::from("gpt-live-1"), LiveModel::GptLive1);
         assert_eq!(serde_json::to_string(&LiveModel::GptLive1).unwrap(), "\"gpt-live-1\"");
@@ -104,6 +104,11 @@ mod tests {
         assert_eq!(LiveModel::from("gpt-live-1.1"), LiveModel::GptLive1_1);
         assert_eq!(serde_json::to_string(&LiveModel::GptLive1_1).unwrap(), "\"gpt-live-1.1\"");
         assert_eq!(serde_json::from_str::<LiveModel>("\"gpt-live-1.1\"").unwrap(), LiveModel::GptLive1_1);
+
+        assert_eq!(LiveModel::GptLive1_2.as_str(), "gpt-live-1.2");
+        assert_eq!(LiveModel::from("gpt-live-1.2"), LiveModel::GptLive1_2);
+        assert_eq!(serde_json::to_value(&LiveModel::GptLive1_2).unwrap(), "gpt-live-1.2");
+        assert_eq!(serde_json::from_value::<LiveModel>(serde_json::json!("gpt-live-1.2")).unwrap(), LiveModel::GptLive1_2);
 
         let custom = LiveModel::from("gpt-live-next");
         assert_eq!(custom, LiveModel::Custom("gpt-live-next".to_string()));

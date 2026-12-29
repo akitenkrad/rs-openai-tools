@@ -150,6 +150,7 @@ pub struct PromptCacheOptions {
 ///
 /// | Model | Supported Values |
 /// |-------|-----------------|
+/// | GPT-6.3 Astra | `low`, `medium`, `high`, `xhigh`, `max` |
 /// | GPT-6.1 Terra | `none`, `low`, `medium`, `high`, `xhigh`, `max` |
 /// | GPT-6.1 Sol | `low`, `medium`, `high`, `xhigh`, `max` |
 /// | GPT-6 Astra | `low`, `medium`, `high`, `xhigh`, `max` |
@@ -159,8 +160,8 @@ pub struct PromptCacheOptions {
 /// | GPT-5-mini | `minimal`, `medium`, `high` |
 /// | o1, o3, o4 series | `low`, `medium`, `high` |
 ///
-/// GPT-6.2 Astra and Sol reject `none`; use `low` when replacing `none` or
-/// `minimal`. GPT-6.1 Terra rejects `minimal`, and `medium` is its default.
+/// GPT-6.3 Astra, GPT-6.2 Astra, and GPT-6.2 Sol reject `none`. Use `low` when
+/// replacing `none` or `minimal`. GPT-6.1 Terra rejects `minimal` and defaults to `medium`.
 ///
 /// # API Reference
 ///
@@ -216,9 +217,8 @@ pub enum ReasoningEffort {
 
     /// Maximum reasoning effort for GPT-6 models
     ///
-    /// Responses API only. Accepted by GPT-6.1 Terra, GPT-6.1 Sol, GPT-6
-    /// Astra, GPT-6 Sol, and GPT-6 Luna. Chat Completions rejects `max` in its
-    /// `reasoning_effort` parameter, including for GPT-6 models.
+    /// Responses API only. Supported by GPT-6.3 Astra, GPT-6.1 Terra and
+    /// Sol, GPT-6 Astra, GPT-6 Sol, and GPT-6 Luna.
     #[strum(serialize = "max")]
     #[serde(rename = "max")]
     Max,
@@ -606,8 +606,8 @@ pub struct Body {
     /// # Examples
     ///
     /// - `ChatModel::Gpt4o` - Latest GPT-4o model
-    /// - `ChatModel::Gpt4oMini` - Cost-effective option
-    /// - `ChatModel::O3Mini` - Reasoning model
+    /// - `ChatModel::Gpt6Luna` - Cost-effective option (default)
+    /// - `ChatModel::Gpt6_3Astra` - Reasoning model
     pub model: ChatModel,
 
     /// Optional instructions to guide the model's behavior and response style
@@ -1286,7 +1286,7 @@ const RESPONSES_PATH: &str = "responses";
 /// # async fn example() -> Result<(), Box<dyn std::error::Error>> {
 /// let mut client = Responses::new();
 /// let response = client
-///     .model_id("gpt-4")
+///     .model_id("gpt-5.6-sol")
 ///     .instructions("You are a helpful assistant.")
 ///     .str_message("Hello, how are you?")
 ///     .complete()
@@ -1378,10 +1378,10 @@ impl Responses {
     /// use openai_tools::common::models::ChatModel;
     ///
     /// // Recommended: specify model at creation time
-    /// let mut responses = Responses::with_model(ChatModel::Gpt4oMini);
+    /// let mut responses = Responses::with_model(ChatModel::Gpt6Luna);
     ///
     /// // For reasoning models, unsupported parameters are validated at setter time
-    /// let mut reasoning_responses = Responses::with_model(ChatModel::O3Mini);
+    /// let mut reasoning_responses = Responses::with_model(ChatModel::Gpt6_3Astra);
     /// reasoning_responses.temperature(0.5); // Warning logged, value ignored
     /// ```
     pub fn with_model(model: ChatModel) -> Self {
@@ -1547,7 +1547,7 @@ impl Responses {
     ///
     /// # Arguments
     ///
-    /// * `model` - The model to use (e.g., `ChatModel::Gpt4oMini`, `ChatModel::Gpt4o`)
+    /// * `model` - The model to use (e.g., `ChatModel::Gpt6Luna`, `ChatModel::Gpt6_2Sol`)
     ///
     /// # Returns
     ///
@@ -1560,7 +1560,7 @@ impl Responses {
     /// use openai_tools::common::models::ChatModel;
     ///
     /// let mut responses = Responses::new();
-    /// responses.model(ChatModel::Gpt4oMini);
+    /// responses.model(ChatModel::Gpt6Luna);
     /// ```
     pub fn model(&mut self, model: ChatModel) -> &mut Self {
         self.request_body.model = model;
@@ -1573,7 +1573,7 @@ impl Responses {
     ///
     /// # Arguments
     ///
-    /// * `model_id` - The ID of the model to use (e.g., "gpt-4o-mini")
+    /// * `model_id` - The ID of the model to use (e.g., "gpt-6-luna")
     ///
     /// # Returns
     ///
@@ -1839,7 +1839,7 @@ impl Responses {
     ///   - 2.0: Most random and creative responses
     ///
     /// **Note:** Reasoning models (GPT-6, GPT-5, o-series) only support temperature=1.0.
-    /// For these models, other values will be ignored with a warning.
+    /// For these models, other values are omitted with a warning when the request is sent.
     ///
     /// # Panics
     ///
@@ -1865,20 +1865,6 @@ impl Responses {
     /// ```
     pub fn temperature(&mut self, temperature: f64) -> &mut Self {
         assert!((0.0..=2.0).contains(&temperature), "Temperature must be between 0.0 and 2.0, got {}", temperature);
-        let support = self.request_body.model.parameter_support();
-        match support.temperature {
-            ParameterRestriction::FixedValue(fixed) => {
-                if (temperature - fixed).abs() > f64::EPSILON {
-                    tracing::warn!("Model '{}' only supports temperature={}. Ignoring temperature={}.", self.request_body.model, fixed, temperature);
-                    return self;
-                }
-            }
-            ParameterRestriction::NotSupported => {
-                tracing::warn!("Model '{}' does not support temperature parameter. Ignoring.", self.request_body.model);
-                return self;
-            }
-            ParameterRestriction::Any => {}
-        }
         self.request_body.temperature = Some(temperature);
         self
     }
@@ -2485,7 +2471,7 @@ impl Responses {
     /// Higher values increase response size and may affect latency.
     ///
     /// **Note:** Reasoning models (GPT-6, GPT-5, o-series) do not support top_logprobs.
-    /// For these models, this parameter will be ignored with a warning.
+    /// For these models, this parameter is omitted with a warning when the request is sent.
     ///
     /// # Examples
     ///
@@ -2498,11 +2484,6 @@ impl Responses {
     /// client.top_logprobs(0);   // No log probabilities
     /// ```
     pub fn top_logprobs(&mut self, n: usize) -> &mut Self {
-        let support = self.request_body.model.parameter_support();
-        if !support.top_logprobs {
-            tracing::warn!("Model '{}' does not support top_logprobs parameter. Ignoring.", self.request_body.model);
-            return self;
-        }
         self.request_body.top_logprobs = Some(n);
         self
     }
@@ -2537,7 +2518,7 @@ impl Responses {
     /// - High top_p + High temperature = Very creative responses
     ///
     /// **Note:** Reasoning models (GPT-6, GPT-5, o-series) only support top_p=1.0.
-    /// For these models, other values will be ignored with a warning.
+    /// For these models, other values are omitted with a warning when the request is sent.
     ///
     /// # Examples
     ///
@@ -2550,20 +2531,6 @@ impl Responses {
     /// client.top_p(0.95);  // High diversity
     /// ```
     pub fn top_p(&mut self, p: f64) -> &mut Self {
-        let support = self.request_body.model.parameter_support();
-        match support.top_p {
-            ParameterRestriction::FixedValue(fixed) => {
-                if (p - fixed).abs() > f64::EPSILON {
-                    tracing::warn!("Model '{}' only supports top_p={}. Ignoring top_p={}.", self.request_body.model, fixed, p);
-                    return self;
-                }
-            }
-            ParameterRestriction::NotSupported => {
-                tracing::warn!("Model '{}' does not support top_p parameter. Ignoring.", self.request_body.model);
-                return self;
-            }
-            ParameterRestriction::Any => {}
-        }
         self.request_body.top_p = Some(p);
         self
     }
@@ -2609,22 +2576,32 @@ impl Responses {
         self
     }
 
-    /// Checks if the model is a reasoning model that doesn't support custom temperature
+    /// Returns the body to send, without the sampling parameters the model rejects.
     ///
-    /// Reasoning models (o1, o3, o4 series) only support the default temperature value of 1.0.
-    /// This method checks if the current model is one of these reasoning models.
-    ///
-    /// # Returns
-    ///
-    /// `true` if the model is a reasoning model, `false` otherwise
-    ///
-    /// # Supported Reasoning Models
-    ///
-    /// - `o1`, `o1-pro`, and variants
-    /// - `o3`, `o3-mini`, and variants
-    /// - `o4-mini` and variants
-    fn is_reasoning_model(&self) -> bool {
-        self.request_body.model.is_reasoning_model()
+    /// Filtering happens here rather than in the setters, so the result does not
+    /// depend on whether the model is set before or after the parameters.
+    pub(crate) fn effective_request_body(&self) -> Body {
+        fn keep(model: &ChatModel, name: &str, value: Option<f64>, restriction: ParameterRestriction) -> Option<f64> {
+            let configured = value?;
+            let supported = match restriction {
+                ParameterRestriction::Any => true,
+                ParameterRestriction::FixedValue(fixed) => (configured - fixed).abs() <= f64::EPSILON,
+                ParameterRestriction::NotSupported => false,
+            };
+            if !supported {
+                tracing::warn!("Model '{}' does not support {}={}. Ignoring the parameter.", model, name, configured);
+            }
+            supported.then_some(configured)
+        }
+
+        let mut body = self.request_body.clone();
+        let support = body.model.parameter_support();
+        body.temperature = keep(&body.model, "temperature", body.temperature, support.temperature);
+        body.top_p = keep(&body.model, "top_p", body.top_p, support.top_p);
+        if !support.top_logprobs && body.top_logprobs.take().is_some() {
+            tracing::warn!("Model '{}' does not support top_logprobs. Ignoring the parameter.", body.model);
+        }
+        body
     }
 
     /// Executes the request and returns the response
@@ -2668,7 +2645,7 @@ impl Responses {
     /// # async fn example() -> Result<(), Box<dyn std::error::Error>> {
     /// let mut client = Responses::new();
     /// let response = client
-    ///     .model_id("gpt-4")
+    ///     .model_id("gpt-5.6-sol")
     ///     .str_message("Hello!")
     ///     .complete()
     ///     .await?;
@@ -2683,45 +2660,7 @@ impl Responses {
             return Err(OpenAIToolError::Error("Both plain text input and messages are set. Please use one of them.".into()));
         }
 
-        // Handle reasoning models that don't support certain parameters
-        // See: https://platform.openai.com/docs/guides/reasoning
-        let mut request_body = self.request_body.clone();
-        if self.is_reasoning_model() {
-            let model = &self.request_body.model;
-
-            // Temperature: only default (1.0) is supported
-            if let Some(temp) = request_body.temperature {
-                if (temp - 1.0).abs() > f64::EPSILON {
-                    tracing::warn!(
-                        "Reasoning model '{}' does not support custom temperature. \
-                         Ignoring temperature={} and using default (1.0).",
-                        model,
-                        temp
-                    );
-                    request_body.temperature = None;
-                }
-            }
-
-            // Top P: only default (1.0) is supported
-            if let Some(top_p) = request_body.top_p {
-                if (top_p - 1.0).abs() > f64::EPSILON {
-                    tracing::warn!(
-                        "Reasoning model '{}' does not support custom top_p. \
-                         Ignoring top_p={} and using default (1.0).",
-                        model,
-                        top_p
-                    );
-                    request_body.top_p = None;
-                }
-            }
-
-            // Top logprobs: not supported
-            if request_body.top_logprobs.is_some() {
-                tracing::warn!("Reasoning model '{}' does not support top_logprobs. Ignoring top_logprobs parameter.", model);
-                request_body.top_logprobs = None;
-            }
-        }
-
+        let request_body = self.effective_request_body();
         let body = serde_json::to_string(&request_body)?;
 
         let client = create_http_client(self.timeout)?;
@@ -3123,7 +3062,7 @@ impl Responses {
     ///
     /// # async fn example() -> Result<(), Box<dyn std::error::Error>> {
     /// let client = Responses::new();
-    /// let tokens = client.get_input_tokens("gpt-4o-mini", json!("Hello, world!")).await?;
+    /// let tokens = client.get_input_tokens("gpt-6-luna", json!("Hello, world!")).await?;
     /// println!("Input tokens: {}", tokens.input_tokens);
     /// # Ok(())
     /// # }

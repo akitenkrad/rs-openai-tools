@@ -93,6 +93,7 @@ async fn test_category_scores_returned() {
 
 /// Test ModerationModel enum functionality.
 #[test]
+#[allow(deprecated)]
 fn test_moderation_model_enum() {
     // Test as_str
     assert_eq!(ModerationModel::OmniModerationLatest.as_str(), "omni-moderation-latest");

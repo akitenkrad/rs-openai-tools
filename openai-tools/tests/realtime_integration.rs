@@ -19,7 +19,7 @@ use openai_tools::realtime::{Modality, RealtimeClient, Voice};
 #[tokio::test]
 async fn test_realtime_connection() {
     let mut client = RealtimeClient::new();
-    client.model(RealtimeModel::GptRealtime_2025_08_28);
+    client.model(RealtimeModel::GptRealtime2_1);
 
     let session_result = client.connect().await;
 
@@ -39,10 +39,7 @@ async fn test_realtime_connection() {
 #[tokio::test]
 async fn test_text_conversation() {
     let mut client = RealtimeClient::new();
-    client
-        .model(RealtimeModel::GptRealtime_2025_08_28)
-        .modalities(vec![Modality::Text])
-        .instructions("You are a helpful assistant. Keep responses brief.");
+    client.model(RealtimeModel::GptRealtime2_1).modalities(vec![Modality::Text]).instructions("You are a helpful assistant. Keep responses brief.");
 
     let session_result = client.connect().await;
 
@@ -116,7 +113,7 @@ async fn test_function_calling() {
 
     let mut client = RealtimeClient::new();
     client
-        .model(RealtimeModel::GptRealtime_2025_08_28)
+        .model(RealtimeModel::GptRealtime2_1)
         .modalities(vec![Modality::Text])
         .tools(vec![weather_tool])
         .instructions("You are a helpful assistant with access to weather information.");
@@ -180,7 +177,7 @@ async fn test_function_calling() {
 #[tokio::test]
 async fn test_session_update() {
     let mut client = RealtimeClient::new();
-    client.model(RealtimeModel::GptRealtime_2025_08_28);
+    client.model(RealtimeModel::GptRealtime2_1);
 
     let session_result = client.connect().await;
 
@@ -231,7 +228,7 @@ async fn test_audio_configuration() {
 
     let mut client = RealtimeClient::new();
     client
-        .model(RealtimeModel::GptRealtime_2025_08_28)
+        .model(RealtimeModel::GptRealtime2_1)
         .modalities(vec![Modality::Text, Modality::Audio])
         .voice(Voice::Alloy)
         .input_audio_format(AudioFormat::Pcm16)

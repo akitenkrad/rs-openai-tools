@@ -119,7 +119,7 @@ rs-openai-tools/
 - **`realtime/`**: Realtime API (WebSocket, `wss://api.openai.com/v1/realtime`)
   - `client.rs`: `RealtimeClient` builder and `RealtimeSession` handle
   - `session.rs`: `SessionConfig`, `Modality`, `ToolChoice`
-  - `audio.rs`: `AudioFormat`, `Voice` (Alloy, Ash, Ballad, Coral, Echo, Sage, Shimmer, Verse), `TranscriptionModel` (Whisper1), `InputAudioTranscription`, `InputAudioNoiseReduction`
+  - `audio.rs`: `AudioFormat`, `Voice` (Alloy, Ash, Ballad, Coral, Echo, Sage, Shimmer, Verse), `TranscriptionModel` (Whisper1, GptTranscribe, GptLiveTranscribe, GptRealtimeWhisper, Gpt4oTranscribe, Gpt4oMiniTranscribe, Custom), `InputAudioTranscription`, `InputAudioNoiseReduction`
   - `vad.rs`: `TurnDetection`, `ServerVadConfig`, `SemanticVadConfig`
   - `conversation.rs`: `ConversationItem`, `ContentPart`
   - `events/client.rs`: Client-to-server events (9 types)
@@ -184,9 +184,8 @@ rs-openai-tools/
 use openai_tools::common::models::ChatModel;
 
 let mut chat = ChatCompletion::new();
-chat.model(ChatModel::Gpt5Mini)  // Type-safe model selection
+chat.model(ChatModel::Gpt6_1Terra)  // Type-safe model selection
     .messages(messages)
-    .temperature(0.7)
     .chat()
     .await?;
 ```
@@ -206,7 +205,7 @@ let message = Message::from_message_array(
 
 let mut chat = ChatCompletion::new();
 let response = chat
-    .model(ChatModel::Gpt5Mini)
+    .model(ChatModel::Gpt6_1Terra)
     .messages(vec![message])
     .chat()
     .await?;
@@ -223,7 +222,7 @@ use openai_tools::common::models::ChatModel;
 
 // Builder pattern clients
 let mut chat = ChatCompletion::new();
-chat.model(ChatModel::Gpt5Mini)
+chat.model(ChatModel::Gpt6_1Terra)
     .timeout(Duration::from_secs(30))  // Set 30 second timeout
     .messages(messages)
     .chat()
@@ -243,7 +242,7 @@ use openai_tools::chat::request::ChatCompletion;
 use openai_tools::common::models::ChatModel;
 
 let mut chat = ChatCompletion::new();
-chat.model(ChatModel::Gpt5Mini)
+chat.model(ChatModel::Gpt6_1Terra)
     .messages(messages)
     .safety_identifier("hashed-user-id")  // SHA-256 hash recommended
     .chat()
@@ -275,12 +274,12 @@ Note: a catch-all variant holding a `String` is incompatible with `#[derive(Copy
 
 | Enum | API | Available Variants |
 |------|-----|-------------------|
-| `ChatModel` | Chat, Responses | **GPT-6.2**: `Gpt6_2Astra`, `Gpt6_2Sol` / **GPT-6.1**: `Gpt6_1Sol`, `Gpt6_1Terra` / **GPT-6**: `Gpt6Astra`, `Gpt6Sol`, `Gpt6Luna` / **Instant**: `ChatLatest` / **GPT-5.6**: `Gpt5_6` (alias→Sol), `Gpt5_6Sol`, `Gpt5_6Terra`, `Gpt5_6Luna` / **GPT-5.5**: `Gpt5_5`, `Gpt5_5Pro` / **GPT-5.4**: `Gpt5_4`, `Gpt5_4Pro`, `Gpt5_4Mini`, `Gpt5_4Nano` / **GPT-5.3**: `Gpt5_3ChatLatest` / **Codex**: `Gpt5_3Codex`, `Gpt5_2Codex`, `Gpt5_1Codex`, `Gpt5_1CodexMax` / **GPT-5**: `Gpt5`, `Gpt5Pro`, `Gpt5_2`, `Gpt5_2ChatLatest`, `Gpt5_2Pro`, `Gpt5_1`, `Gpt5_1ChatLatest`, `Gpt5Mini`, `Gpt5Nano` / **Search**: `Gpt5SearchApi`, `Gpt4oSearchPreview`, `Gpt4oMiniSearchPreview` / **Audio**: `GptAudio`, `GptAudio1_5`, `GptAudioMini` / **GPT-4.1**: `Gpt4_1`, `Gpt4_1Mini`, `Gpt4_1Nano` / **GPT-4o**: `Gpt4o`, `Gpt4oMini`, `Gpt4oAudioPreview` / **GPT-4/3.5**: `Gpt4Turbo`, `Gpt4`, `Gpt3_5Turbo`, `Gpt3_5Turbo16k` / **Reasoning**: `O1`, `O1Pro`, `O3`, `O3Pro`, `O3Mini`, `O4Mini` / `Custom(String)` |
+| `ChatModel` | Chat, Responses | **GPT-6.3**: `Gpt6_3Astra` / **GPT-6.2**: `Gpt6_2Astra`, `Gpt6_2Sol` / **GPT-6.1**: `Gpt6_1Sol`, `Gpt6_1Terra` / **GPT-6**: `Gpt6Astra`, `Gpt6Sol`, `Gpt6Luna` (Chat default) / **Instant**: `ChatLatest` / **GPT-5.6**: `Gpt5_6` (alias→Sol), `Gpt5_6Sol`, `Gpt5_6Terra`, `Gpt5_6Luna` / **GPT-5.5**: `Gpt5_5`, `Gpt5_5Pro` / **GPT-5.4**: `Gpt5_4`, `Gpt5_4Pro`, `Gpt5_4Mini`, `Gpt5_4Nano` / **GPT-5.3**: `Gpt5_3ChatLatest` / **Codex**: `Gpt5_3Codex`, `Gpt5_2Codex`, `Gpt5_1Codex`, `Gpt5_1CodexMax` / **GPT-5**: `Gpt5`, `Gpt5Pro`, `Gpt5_2`, `Gpt5_2ChatLatest`, `Gpt5_2Pro`, `Gpt5_1`, `Gpt5_1ChatLatest`, `Gpt5Mini`, `Gpt5Nano` / **Search**: `Gpt5SearchApi`, `Gpt4oSearchPreview`, `Gpt4oMiniSearchPreview` / **Audio**: `GptAudio`, `GptAudio1_5`, `GptAudioMini` / **GPT-4.1**: `Gpt4_1`, `Gpt4_1Mini`, `Gpt4_1Nano` / **GPT-4o**: `Gpt4o`, `Gpt4oMini`, `Gpt4oAudioPreview` / **GPT-4/3.5**: `Gpt4Turbo`, `Gpt4`, `Gpt3_5Turbo`, `Gpt3_5Turbo16k` / **Reasoning**: `O1`, `O1Pro`, `O3`, `O3Pro`, `O3Mini`, `O4Mini` / `Custom(String)` |
 | `EmbeddingModel` | Embedding | `TextEmbedding3Small`, `TextEmbedding3Large`, `TextEmbeddingAda002` |
-| `RealtimeModel` | Realtime | `GptRealtime2_1`, `GptRealtime2_1Mini`, `GptRealtime2`, `GptRealtime1_5`, `GptRealtime`, `GptRealtimeMini`, `GptRealtimeTranslate`, `GptRealtime_2025_08_28` (default), `Custom(String)` |
-| `LiveModel` | Live | `GptLive1` (default), `GptLive1_1`, `Custom(String)` |
+| `RealtimeModel` | Realtime | `GptRealtime2_1` (default), `GptRealtime2_1Mini`, `GptRealtime2`, `GptRealtime1_5`, `GptRealtime`, `GptRealtimeMini`, `GptRealtimeTranslate`, `GptRealtime_2025_08_28`, `Custom(String)` |
+| `LiveModel` | Live | `GptLive1`, `GptLive1_1` (default), `GptLive1_2`, `Custom(String)` |
 | `FineTuningModel` | Fine-tuning | `Gpt41_2025_04_14`, `Gpt41Mini_2025_04_14`, `Gpt41Nano_2025_04_14`, `Gpt4oMini_2024_07_18`, `Gpt4o_2024_08_06`, `Gpt4_0613`, `Gpt35Turbo_0125`, `Babbage002`, `Davinci002`, etc. |
-| `ImageModel` | Images | `GptImage1` (default), `GptImage1Mini`, `GptImage1_5`, `GptImage2`, `GptImage2_5Flare`, `GptImage2_5Sunburst`, `GptImage2_6Flare`, `GptImage2_6Sunburst`, `ChatGptImageLatest`, `DallE2`/`DallE3` (retired on OpenAI; Azure only) |
+| `ImageModel` | Images | `GptImage1`, `GptImage1Mini`, `GptImage1_5`, `GptImage2`, `GptImage2_5Flare`, `GptImage2_5Sunburst`, `GptImage2_6Flare`, `GptImage2_6Sunburst` (default), `ChatGptImageLatest`, `DallE2`/`DallE3` (retired on OpenAI; Azure only) |
 | `VideoModel` | Videos | `Sora2` (default), `Sora2Pro` |
 
 ```rust
@@ -297,14 +296,14 @@ responses.model(ChatModel::Gpt5_2Pro);  // GPT-5.2 Pro (Responses API only)
 chat.model(ChatModel::Gpt5_1);          // GPT-5.1 - configurable reasoning
 
 // Chat/Responses API - Other models
-chat.model(ChatModel::Gpt5Mini);       // Cost-effective
-responses.model(ChatModel::O3Mini);     // Reasoning model
+chat.model(ChatModel::Gpt6_1Terra);       // Cost-effective
+responses.model(ChatModel::Gpt6_3Astra);     // Reasoning model
 
 // Embedding API
 embedding.model(EmbeddingModel::TextEmbedding3Small);
 
 // Realtime API
-client.model(RealtimeModel::GptRealtime_2025_08_28);
+client.model(RealtimeModel::GptRealtime2_1);
 
 // Fine-tuning API
 CreateFineTuningJobRequest::new(FineTuningModel::Gpt41Mini_2025_04_14, "file-id");
@@ -338,7 +337,7 @@ use openai_tools::common::models::RealtimeModel;
 
 let mut client = RealtimeClient::new();
 client
-    .model(RealtimeModel::GptRealtime_2025_08_28)  // Type-safe model selection
+    .model(RealtimeModel::GptRealtime2_1)  // Type-safe model selection
     .modalities(vec![Modality::Text, Modality::Audio])
     .voice(Voice::Alloy)
     .server_vad(ServerVadConfig::default());
@@ -443,7 +442,7 @@ use openai_tools::common::models::ChatModel;
 let mut client = Responses::new();
 
 // Create a response with tool_choice and prompt caching
-client.model(ChatModel::Gpt5Mini)
+client.model(ChatModel::Gpt6_1Terra)
     .str_message("Hello!")
     .tool_choice(ToolChoice::Simple(ToolChoiceMode::Auto))
     .prompt_cache_key("my-cache-key")
@@ -464,7 +463,7 @@ for item in items.data {
 }
 
 // Count input tokens before sending a request
-let tokens = client.get_input_tokens("gpt-5-mini", serde_json::json!("Hello!")).await?;
+let tokens = client.get_input_tokens("gpt-6.1-terra", serde_json::json!("Hello!")).await?;
 println!("Input tokens: {}", tokens.input_tokens);
 
 // Compact a response to reduce token usage
@@ -488,7 +487,7 @@ for model in &response.data {
 }
 
 // Retrieve a specific model
-let model = models.retrieve("gpt-5-mini").await?;
+let model = models.retrieve("gpt-6.1-terra").await?;
 ```
 
 **Files API**: Upload, manage, and retrieve files:
@@ -527,28 +526,20 @@ let texts = vec!["Text 1".to_string(), "Text 2".to_string()];
 let response = moderations.moderate_texts(texts, None).await?;
 ```
 
-**Images API**: Generate images with DALL-E:
+**Images API** with GPT Image 2.6 Sunburst
 ```rust
 let images = Images::new()?;
 
 // Generate an image
 let options = GenerateOptions {
-    model: Some(ImageModel::DallE3),
+    model: Some(ImageModel::GptImage2_6Sunburst),
     size: Some(ImageSize::Size1024x1024),
-    quality: Some(ImageQuality::Hd),
+    quality: Some(ImageQuality::High),
     ..Default::default()
 };
 let response = images.generate("A sunset over mountains", options).await?;
-println!("Image URL: {:?}", response.data[0].url);
-
-// Get base64-encoded image
-let options = GenerateOptions {
-    response_format: Some(ResponseFormat::B64Json),
-    ..Default::default()
-};
-let response = images.generate("A cute robot", options).await?;
 let bytes = response.data[0].as_bytes().unwrap()?;
-std::fs::write("robot.png", bytes)?;
+std::fs::write("sunset.png", bytes)?;
 ```
 
 **Audio API**: Text-to-speech and transcription:
@@ -811,7 +802,7 @@ Each API (Chat, Embedding, etc.) requires its own complete endpoint URL includin
 
 **Images API Features:**
 - Image generation (GPT Image 1 / 1 Mini / 1.5 / 2 / 2.5 Flare / 2.5 Sunburst / 2.6 Flare / 2.6 Sunburst)
-- **DALL-E retired**: `dall-e-2`/`dall-e-3` no longer exist on `api.openai.com` (the API returns "The model 'dall-e-3' does not exist."). The enum variants remain for Azure deployments. `ImageModel::default()` is `GptImage1`.
+- **DALL-E retired**: `dall-e-2`/`dall-e-3` no longer exist on `api.openai.com` (the API returns "The model 'dall-e-3' does not exist."). The enum variants remain for Azure deployments. `ImageModel::default()` is `GptImage2_6Sunburst`.
 - GPT Image models reject `response_format` and `style` (`unknown_parameter`) and always return base64; `quality` must be `low`/`medium`/`high`/`auto` (GPT Image 2.5 / 2.6 Flare and Sunburst also accept `xhigh` and `max`), not `standard`/`hd`
 - GPT Image 2.6 Flare and Sunburst support `complexity`, SVG/GIF `output_format`, and GIF `frame_count`/`frame_duration_ms`
 - Markup-guided editing is not supported
@@ -870,19 +861,13 @@ Each API (Chat, Embedding, etc.) requires its own complete endpoint URL includin
 
 ## Model-Specific Parameter Restrictions
 
-### Reasoning Models (GPT-6 Series, GPT-5 Series, o1, o3, o4 Series)
+### Reasoning Models
 
-OpenAI's reasoning models (GPT-6 series: `gpt-6.2-*`, `gpt-6.1-*`, `gpt-6-*`, GPT-5 series: `gpt-5.6-*`, `gpt-5.5`, `gpt-5.4`, `gpt-5.2`, `gpt-5.1`, `gpt-5-mini`, the `*-codex` models, and o-series: `o1`, `o3`, `o3-mini`, `o4-mini`, etc.) have specific parameter restrictions. This library automatically handles these restrictions by ignoring unsupported parameters and logging warnings.
-
-**Exception — chat-latest aliases**: `chat-latest`, `gpt-5.1-chat-latest`, `gpt-5.2-chat-latest` and `gpt-5.3-chat-latest` point at non-reasoning "Instant" models used in ChatGPT. They accept the **full standard parameter set** (`temperature`, `top_p`, `n`, `logprobs`, …), so `is_reasoning_model()` returns `false` for them and no parameters are dropped.
-
-**Responses API only** (no Chat Completions endpoint): `gpt-5.5-pro`, `gpt-5.4-pro`, `gpt-5.2-pro`, `gpt-5-pro`, `o3-pro`, and all `*-codex` models.
-
-**Search models** (`gpt-5-search-api`, `gpt-4o-search-preview`, `gpt-4o-mini-search-preview`) are a third category: they reject the entire sampling parameter set (`temperature`, `top_p`, `n`, `logprobs`, both penalties) exactly like reasoning models, but they expose **no** `reasoning` parameter. Use `ChatModel::is_search_model()`; `parameter_support()` returns `ParameterSupport::search_model()` for them.
+GPT-6 and GPT-5 reasoning models have sampling restrictions. The Chat Completions client checks the final model and effort before sending the request. Search models are detected with `ChatModel::is_search_model()`. The `chat-latest` alias uses standard sampling parameters.
 
 #### GPT-5 / GPT-6 Series Reasoning Configuration
 
-GPT-5 and GPT-6 models support configurable reasoning effort via the `reasoning` parameter (Responses API only):
+The Responses API configures effort with `reasoning.effort`. Chat Completions sends `reasoning_effort` at the top level.
 
 ```rust
 use openai_tools::responses::request::{Responses, ReasoningEffort, ReasoningSummary};
@@ -903,27 +888,34 @@ responses.model(ChatModel::Gpt5_2)
 | Level | Description | Supported Models |
 |-------|-------------|------------------|
 | `None` | No reasoning tokens (fastest) | GPT-5.1, GPT-5.2, GPT-6.1 Terra, GPT-6 Sol, GPT-6 Luna |
-| `Minimal` | Very few reasoning tokens | GPT-5 Mini |
-| `Low` | Light reasoning | GPT-6.2 Astra / Sol, GPT-6.1 Terra, GPT-5.1, GPT-5.2, o-series |
+| `Minimal` | Very few reasoning tokens | Older models that support this level |
+| `Low` | Light reasoning | GPT-6.3 Astra, GPT-6.2 Astra / Sol, GPT-6.1 Terra, GPT-5.1, GPT-5.2 |
 | `Medium` | Balanced reasoning | All reasoning models |
 | `High` | Deep reasoning | All reasoning models |
-| `Xhigh` | Maximum reasoning | GPT-5.2 Pro, GPT-5.1 Codex Max, GPT-6.1 Terra / Sol, GPT-6 series |
+| `Xhigh` | Maximum reasoning | GPT-5.2 Pro and supported GPT-6 models |
 | `Max` | Maximum reasoning (Responses API only) | GPT-6.1 Terra / Sol, GPT-6 series |
 
-GPT-6.2 Astra / Sol は `none` を拒否するため，`none` / `minimal` から移行する場合は `low` を使う．GPT-6.1 Terra は `minimal` を拒否し，`medium` が既定である．GPT-6.1 Sol と GPT-6 Astra は `none` と `minimal` を，GPT-6 Sol / Luna は `minimal` を拒否する．
+GPT-6.3 Astra と GPT-6.2 Astra / Sol は `none` を拒否するため，`none` / `minimal` から移行する場合は `low` を使う．GPT-6.1 Terra は `minimal` を拒否し，`medium` が既定である．GPT-6.1 Sol と GPT-6 Astra は `none` と `minimal` を，GPT-6 Sol / Luna は `minimal` を拒否する．
 
 #### Chat Completions API Parameter Restrictions
+
+The table describes requests with reasoning enabled. GPT-5.6 (alias, Sol,
+Terra, and Luna), GPT-6 Sol, GPT-6 Luna, and GPT-6.1 Terra also accept
+`reasoning_effort: "none"`. At that effort, sampling values and log probabilities
+are sent. `logit_bias` is still omitted. When tools are present and no effort
+was set, Chat selects `none` automatically for these models. Function tools
+require Responses on GPT-6 Astra, GPT-6.1 Sol, GPT-6.2, and GPT-6.3 Astra.
 
 | Parameter | Restriction | Library Behavior |
 |-----------|-------------|------------------|
 | `temperature` | Only `1.0` supported | Values ≠ 1.0 are ignored with warning |
-| `top_p` | Only `1.0` supported | Not implemented in Chat API |
+| `top_p` | Only `1.0` supported | Other values are omitted with a warning |
 | `frequency_penalty` | Only `0` supported | Values ≠ 0 are ignored with warning |
 | `presence_penalty` | Only `0` supported | Values ≠ 0 are ignored with warning |
 | `logprobs` | Not supported | Ignored with warning if set |
 | `top_logprobs` | Not supported | Ignored with warning if set |
 | `logit_bias` | Not supported | Ignored with warning if set |
-| `n` | Any value (search models: only `1`) | Kept for reasoning models; values ≠ 1 are ignored with warning for search models |
+| `n` | Model-dependent | Omitted for GPT-6.3 Astra, GPT-6.2 Astra, and GPT-6.2 Sol. Search models send only `1`. |
 
 #### Responses API Parameter Restrictions
 
@@ -937,21 +929,22 @@ GPT-6.2 Astra / Sol は `none` を拒否するため，`none` / `minimal` から
 
 ```rust
 use openai_tools::chat::request::ChatCompletion;
-use openai_tools::responses::request::Responses;
+use openai_tools::responses::request::{ReasoningEffort, Responses};
 use openai_tools::common::models::ChatModel;
 
-// Chat API with reasoning model
+// Chat API with sampling enabled
 let mut chat = ChatCompletion::new();
-chat.model(ChatModel::O1)           // Type-safe reasoning model selection
-    .temperature(0.3)               // Warning: ignored, using default 1.0
-    .frequency_penalty(0.5)         // Warning: ignored, using default 0
+chat.model(ChatModel::Gpt6Luna)
+    .reasoning_effort(ReasoningEffort::None)
+    .temperature(0.3)
+    .frequency_penalty(0.5)
     .messages(messages)
     .chat()
     .await?;  // Request succeeds without API error
 
 // Responses API with reasoning model
 let mut responses = Responses::new();
-responses.model(ChatModel::O3Mini)  // Type-safe reasoning model selection
+responses.model(ChatModel::Gpt6_3Astra)  // Type-safe reasoning model selection
     .temperature(0.7)               // Warning: ignored, using default 1.0
     .top_p(0.9)                     // Warning: ignored, using default 1.0
     .str_message("Hello!")
@@ -964,18 +957,17 @@ responses.model(ChatModel::O3Mini)  // Type-safe reasoning model selection
 When using unsupported parameters with reasoning models, warnings are logged via `tracing::warn!`:
 
 ```
-WARN: Reasoning model 'o1-preview' does not support custom temperature. Ignoring temperature=0.3 and using default (1.0).
-WARN: Reasoning model 'o1-preview' does not support frequency_penalty. Ignoring frequency_penalty=0.5 and using default (0).
-WARN: Reasoning model 'o3-mini' does not support top_p. Ignoring top_p=0.9 and using default (1.0).
+WARN: Model 'gpt-6.3-astra' only supports temperature=1. Ignoring temperature=0.3.
+WARN: Model 'gpt-6.3-astra' does not support n. Ignoring n=1.
 ```
 
-### Standard Models (GPT-4o, GPT-4.1, GPT-4, GPT-3.5, etc.)
+### Standard Models (GPT-4o, GPT-4.1, `chat-latest`)
 
 Standard models support all available parameters without restrictions:
 
 | API | Supported Parameters |
 |-----|---------------------|
-| Chat Completions | `temperature`, `frequency_penalty`, `presence_penalty`, `logprobs`, `top_logprobs`, `logit_bias`, `n`, `max_completion_tokens`, `modalities`, `store`, `tools`, `response_format` |
+| Chat Completions | `temperature`, `top_p`, `frequency_penalty`, `presence_penalty`, `logprobs`, `top_logprobs`, `logit_bias`, `n`, `max_completion_tokens`, `modalities`, `store`, `tools`, `response_format` |
 | Responses | `temperature`, `top_p`, `top_logprobs`, `max_output_tokens`, `max_tool_calls`, `parallel_tool_calls`, `truncation`, `reasoning`, `tools`, `structured_output`, `metadata`, `include`, `background`, `conversation`, `store`, `stream` |
 
 ### API Parameter Comparison
@@ -983,7 +975,7 @@ Standard models support all available parameters without restrictions:
 | Parameter | Chat API | Responses API | Notes |
 |-----------|:--------:|:-------------:|-------|
 | `temperature` | ✅ | ✅ | Controls randomness (0.0-2.0) |
-| `top_p` | ❌ | ✅ | Nucleus sampling |
+| `top_p` | ✅ | ✅ | Nucleus sampling |
 | `frequency_penalty` | ✅ | ❌ | Reduces repetition |
 | `presence_penalty` | ✅ | ❌ | Encourages new topics |
 | `logprobs` | ✅ | ❌ | Token probabilities |
@@ -993,7 +985,7 @@ Standard models support all available parameters without restrictions:
 | `max_tokens` | `max_completion_tokens` | `max_output_tokens` | Different parameter names |
 | `tools` | ✅ | ✅ | Function calling |
 | `structured_output` | `response_format` | ✅ | JSON schema output |
-| `reasoning` | ❌ | ✅ | Reasoning effort/summary |
+| Reasoning | `reasoning_effort` | `reasoning` | Responses also configures summaries |
 | `truncation` | ❌ | ✅ | Input truncation behavior |
 | `parallel_tool_calls` | ❌ | ✅ | Concurrent tool execution |
 | `metadata` | ❌ | ✅ | Request tracking |

@@ -126,6 +126,7 @@
 pub mod request;
 pub mod response;
 
+#[allow(deprecated)]
 pub use request::{CreateFineTuningJobRequest, FineTuning};
 pub use response::{
     CheckpointMetrics, DpoConfig, FineTuningCheckpoint, FineTuningCheckpointListResponse, FineTuningError, FineTuningEvent,

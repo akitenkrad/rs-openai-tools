@@ -52,12 +52,17 @@ pub enum ModerationModel {
     #[default]
     OmniModerationLatest,
     /// Legacy text-only moderation model
+    #[deprecated(
+        since = "4.0.0",
+        note = "Shut down on api.openai.com on 2025-10-27; use OmniModerationLatest. Azure OpenAI deployments may still serve it."
+    )]
     #[serde(rename = "text-moderation-latest")]
     TextModerationLatest,
 }
 
 impl ModerationModel {
     /// Returns the model identifier string.
+    #[allow(deprecated)]
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::OmniModerationLatest => "omni-moderation-latest",

@@ -38,7 +38,10 @@ use std::time::Duration;
 /// Default API path for Videos
 const VIDEOS_PATH: &str = "videos";
 
-/// Video generation models.
+/// Video generation models for legacy requests.
+///
+/// The Videos API shut down on api.openai.com on 2026-09-24. The default
+/// remains `sora-2` for existing requests.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[non_exhaustive]
 pub enum VideoModel {
@@ -286,6 +289,7 @@ impl SortOrder {
 ///     Ok(())
 /// }
 /// ```
+#[deprecated(since = "4.0.0", note = "The Videos API was shut down on api.openai.com on 2026-09-24")]
 pub struct Videos {
     /// Authentication provider (OpenAI or Azure)
     auth: AuthProvider,
@@ -293,6 +297,7 @@ pub struct Videos {
     timeout: Option<Duration>,
 }
 
+#[allow(deprecated)]
 impl Videos {
     /// Creates a new Videos client from the `OPENAI_API_KEY` environment
     /// variable.

@@ -16,6 +16,7 @@
 //!
 //! ```rust,no_run
 //! use openai_tools::chat::request::ChatCompletion;
+//! use openai_tools::common::models::ChatModel;
 //! use openai_tools::common::message::Message;
 //! use openai_tools::common::role::Role;
 //!
@@ -31,9 +32,8 @@
 //!
 //!     // Send the request and get a response
 //!     let response = chat
-//!         .model_id("gpt-4o-mini")
+//!         .model(ChatModel::Gpt6Luna)
 //!         .messages(messages)
-//!         .temperature(0.7)
 //!         .chat()
 //!         .await?;
 //!
@@ -49,6 +49,7 @@
 //!
 //! ```rust,no_run
 //! use openai_tools::chat::request::ChatCompletion;
+//! use openai_tools::common::models::ChatModel;
 //! use openai_tools::common::message::Message;
 //! use openai_tools::common::role::Role;
 //! use openai_tools::common::structured_output::Schema;
@@ -77,7 +78,7 @@
 //!     ];
 //!
 //!     let response = chat
-//!         .model_id("gpt-4o-mini")
+//!         .model(ChatModel::Gpt6Luna)
 //!         .messages(messages)
 //!         .json_schema(schema)
 //!         .chat()
@@ -98,6 +99,7 @@
 //!
 //! ```rust,no_run
 //! use openai_tools::chat::request::ChatCompletion;
+//! use openai_tools::common::models::ChatModel;
 //! use openai_tools::common::message::Message;
 //! use openai_tools::common::role::Role;
 //! use openai_tools::common::tool::Tool;
@@ -124,10 +126,9 @@
 //!     ];
 //!
 //!     let response = chat
-//!         .model_id("gpt-4o-mini")
+//!         .model(ChatModel::Gpt6Luna)
 //!         .messages(messages)
 //!         .tools(vec![weather_tool])
-//!         .temperature(0.1)
 //!         .chat()
 //!         .await?;
 //!         
@@ -166,13 +167,14 @@
 //!
 //! ```rust,no_run
 //! use openai_tools::chat::request::ChatCompletion;
+//! use openai_tools::common::models::ChatModel;
 //! use openai_tools::common::errors::OpenAIToolError;
 //!
 //! #[tokio::main]
 //! async fn main() {
 //!     let mut chat = ChatCompletion::new();
 //!     
-//!     match chat.model_id("gpt-4o-mini").chat().await {
+//!     match chat.model(ChatModel::Gpt6Luna).chat().await {
 //!         Ok(response) => {
 //!             if let Some(content) = &response.choices[0].message.content {
 //!                 if let Some(text) = &content.text {
@@ -203,6 +205,7 @@ use crate::common::{
     structured_output::Schema,
     tool::Tool,
 };
+use crate::responses::request::ReasoningEffort;
 use core::str;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -345,7 +348,7 @@ where
 ///
 /// This structure represents the parameters that will be sent in the request body
 /// to the OpenAI API. Each field corresponds to the API specification.
-#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+#[derive(Debug, Clone, Serialize, Default)]
 pub(crate) struct Body {
     pub(crate) model: ChatModel,
     #[serde(serialize_with = "serialize_chat_messages")]
@@ -380,6 +383,12 @@ pub(crate) struct Body {
     /// Temperature parameter to control response randomness (0.0 to 2.0)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) temperature: Option<f32>,
+    /// Top-p sampling threshold
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) top_p: Option<f32>,
+    /// Reasoning effort to use for Chat Completions
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) reasoning_effort: Option<ReasoningEffort>,
     /// Response format specification (e.g., JSON schema)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) response_format: Option<Format>,
@@ -400,8 +409,9 @@ pub(crate) struct Body {
 ///
 /// # Example
 ///
-/// ```rust
+/// ```rust,no_run
 /// use openai_tools::chat::request::ChatCompletion;
+/// use openai_tools::common::models::ChatModel;
 /// use openai_tools::common::message::Message;
 /// use openai_tools::common::role::Role;
 ///
@@ -411,9 +421,8 @@ pub(crate) struct Body {
 /// let messages = vec![Message::from_string(Role::User, "Hello!")];
 ///
 /// let response = chat
-///     .model_id("gpt-4o-mini")
+///     .model(ChatModel::Gpt6Luna)
 ///     .messages(messages)
-///     .temperature(1.0)
 ///     .chat()
 ///     .await?;
 /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -440,6 +449,7 @@ const CHAT_COMPLETIONS_PATH: &str = "chat/completions";
 ///
 /// ```rust,no_run
 /// use openai_tools::chat::request::ChatCompletion;
+/// use openai_tools::common::models::ChatModel;
 /// use openai_tools::common::message::Message;
 /// use openai_tools::common::role::Role;
 ///
@@ -449,7 +459,7 @@ const CHAT_COMPLETIONS_PATH: &str = "chat/completions";
 /// let messages = vec![Message::from_string(Role::User, "Hello!")];
 ///
 /// let response = chat
-///     .model_id("gpt-4o-mini")
+///     .model(ChatModel::Gpt6Luna)
 ///     .messages(messages)
 ///     .chat()
 ///     .await?;
@@ -518,9 +528,8 @@ impl ChatCompletion {
 
     /// Creates a new ChatCompletion instance with a specified model
     ///
-    /// This is the recommended constructor as it enables parameter validation
-    /// at setter time. When you set parameters like `temperature()`, the model's
-    /// parameter support is checked and warnings are logged for unsupported values.
+    /// Parameter support is checked when the request is sent, using the model
+    /// and reasoning effort set by the builder.
     ///
     /// # Arguments
     ///
@@ -543,9 +552,8 @@ impl ChatCompletion {
     /// // Recommended: specify model at creation time
     /// let mut chat = ChatCompletion::with_model(ChatModel::Gpt4oMini);
     ///
-    /// // For reasoning models, unsupported parameters are validated at setter time
-    /// let mut reasoning_chat = ChatCompletion::with_model(ChatModel::O3Mini);
-    /// reasoning_chat.temperature(0.5); // Warning logged, value ignored
+    /// // Use a different reasoning model for a new client.
+    /// let mut reasoning_chat = ChatCompletion::with_model(ChatModel::Gpt6_3Astra);
     /// ```
     pub fn with_model(model: ChatModel) -> Self {
         let auth = AuthProvider::openai_from_env().map_err(|e| OpenAIToolError::Error(format!("Failed to load OpenAI auth: {}", e))).unwrap();
@@ -799,9 +807,10 @@ impl ChatCompletion {
     ///
     /// ```rust,no_run
     /// use openai_tools::chat::request::ChatCompletion;
+    /// use openai_tools::common::models::ChatModel;
     ///
     /// let mut chat = ChatCompletion::new();
-    /// chat.model_id("gpt-4o-mini");
+    /// chat.model(ChatModel::Gpt6Luna);
     /// ```
     #[deprecated(since = "0.2.0", note = "Use `model(ChatModel)` instead for type safety")]
     pub fn model_id<T: AsRef<str>>(&mut self, model_id: T) -> &mut Self {
@@ -824,9 +833,10 @@ impl ChatCompletion {
     /// ```rust,no_run
     /// use std::time::Duration;
     /// use openai_tools::chat::request::ChatCompletion;
+    /// use openai_tools::common::models::ChatModel;
     ///
     /// let mut chat = ChatCompletion::new();
-    /// chat.model_id("gpt-4o-mini")
+    /// chat.model(ChatModel::Gpt6Luna)
     ///     .timeout(Duration::from_secs(30));
     /// ```
     pub fn timeout(&mut self, timeout: Duration) -> &mut Self {
@@ -896,8 +906,7 @@ impl ChatCompletion {
     /// A parameter that penalizes based on word frequency to reduce repetition.
     /// Positive values decrease repetition, negative values increase it.
     ///
-    /// **Note:** Reasoning models (GPT-5, o-series) only support frequency_penalty=0.
-    /// For these models, non-zero values will be ignored with a warning.
+    /// When sampling is restricted, nonzero values are omitted with a warning at send time.
     ///
     /// # Arguments
     ///
@@ -907,33 +916,13 @@ impl ChatCompletion {
     ///
     /// A mutable reference to self for method chaining
     pub fn frequency_penalty(&mut self, frequency_penalty: f32) -> &mut Self {
-        let support = self.request_body.model.parameter_support();
-        match support.frequency_penalty {
-            ParameterRestriction::FixedValue(fixed) => {
-                if (frequency_penalty as f64 - fixed).abs() > f64::EPSILON {
-                    tracing::warn!(
-                        "Model '{}' only supports frequency_penalty={}. Ignoring frequency_penalty={}.",
-                        self.request_body.model,
-                        fixed,
-                        frequency_penalty
-                    );
-                    return self;
-                }
-            }
-            ParameterRestriction::NotSupported => {
-                tracing::warn!("Model '{}' does not support frequency_penalty parameter. Ignoring.", self.request_body.model);
-                return self;
-            }
-            ParameterRestriction::Any => {}
-        }
         self.request_body.frequency_penalty = Some(frequency_penalty);
         self
     }
 
     /// Sets logit bias to adjust the probability of specific tokens
     ///
-    /// **Note:** Reasoning models (GPT-5, o-series) do not support logit_bias.
-    /// For these models, this parameter will be ignored with a warning.
+    /// Reasoning models omit this parameter with a warning even when effort is `none`.
     ///
     /// # Arguments
     ///
@@ -943,19 +932,13 @@ impl ChatCompletion {
     ///
     /// A mutable reference to self for method chaining
     pub fn logit_bias<T: AsRef<str>>(&mut self, logit_bias: HashMap<T, i32>) -> &mut Self {
-        let support = self.request_body.model.parameter_support();
-        if !support.logit_bias {
-            tracing::warn!("Model '{}' does not support logit_bias parameter. Ignoring.", self.request_body.model);
-            return self;
-        }
         self.request_body.logit_bias = Some(logit_bias.into_iter().map(|(k, v)| (k.as_ref().to_string(), v)).collect::<HashMap<String, i32>>());
         self
     }
 
     /// Sets whether to include probability information for each token
     ///
-    /// **Note:** Reasoning models (GPT-5, o-series) do not support logprobs.
-    /// For these models, this parameter will be ignored with a warning.
+    /// When sampling is restricted, this parameter is omitted with a warning at send time.
     ///
     /// # Arguments
     ///
@@ -965,19 +948,13 @@ impl ChatCompletion {
     ///
     /// A mutable reference to self for method chaining
     pub fn logprobs(&mut self, logprobs: bool) -> &mut Self {
-        let support = self.request_body.model.parameter_support();
-        if !support.logprobs {
-            tracing::warn!("Model '{}' does not support logprobs parameter. Ignoring.", self.request_body.model);
-            return self;
-        }
         self.request_body.logprobs = Some(logprobs);
         self
     }
 
     /// Sets the number of top probabilities to return for each token
     ///
-    /// **Note:** Reasoning models (GPT-5, o-series) do not support top_logprobs.
-    /// For these models, this parameter will be ignored with a warning.
+    /// When sampling is restricted, this parameter is omitted with a warning at send time.
     ///
     /// # Arguments
     ///
@@ -987,11 +964,6 @@ impl ChatCompletion {
     ///
     /// A mutable reference to self for method chaining
     pub fn top_logprobs(&mut self, top_logprobs: u8) -> &mut Self {
-        let support = self.request_body.model.parameter_support();
-        if !support.top_logprobs {
-            tracing::warn!("Model '{}' does not support top_logprobs parameter. Ignoring.", self.request_body.model);
-            return self;
-        }
         self.request_body.top_logprobs = Some(top_logprobs);
         self
     }
@@ -1012,9 +984,8 @@ impl ChatCompletion {
 
     /// Sets the number of responses to generate
     ///
-    /// **Note:** Search models (`gpt-5-search-api`, `gpt-4o-search-preview`, ...)
-    /// only support n=1; for them, values other than 1 are ignored with a
-    /// warning. Reasoning models (GPT-5, GPT-6, o-series) accept any `n`.
+    /// GPT-6.3 Astra, GPT-6.2 Astra, and GPT-6.2 Sol reject every value, so
+    /// the field is omitted at send time. Search models only send `n=1`.
     ///
     /// # Arguments
     ///
@@ -1024,11 +995,6 @@ impl ChatCompletion {
     ///
     /// A mutable reference to self for method chaining
     pub fn n(&mut self, n: u32) -> &mut Self {
-        let support = self.request_body.model.parameter_support();
-        if !support.n_multiple && n != 1 {
-            tracing::warn!("Model '{}' only supports n=1. Ignoring n={}.", self.request_body.model, n);
-            return self;
-        }
         self.request_body.n = Some(n);
         self
     }
@@ -1053,8 +1019,7 @@ impl ChatCompletion {
     /// Positive values encourage talking about new topics, negative values encourage
     /// staying on existing topics.
     ///
-    /// **Note:** Reasoning models (GPT-5, o-series) only support presence_penalty=0.
-    /// For these models, non-zero values will be ignored with a warning.
+    /// When sampling is restricted, nonzero values are omitted with a warning at send time.
     ///
     /// # Arguments
     ///
@@ -1064,25 +1029,6 @@ impl ChatCompletion {
     ///
     /// A mutable reference to self for method chaining
     pub fn presence_penalty(&mut self, presence_penalty: f32) -> &mut Self {
-        let support = self.request_body.model.parameter_support();
-        match support.presence_penalty {
-            ParameterRestriction::FixedValue(fixed) => {
-                if (presence_penalty as f64 - fixed).abs() > f64::EPSILON {
-                    tracing::warn!(
-                        "Model '{}' only supports presence_penalty={}. Ignoring presence_penalty={}.",
-                        self.request_body.model,
-                        fixed,
-                        presence_penalty
-                    );
-                    return self;
-                }
-            }
-            ParameterRestriction::NotSupported => {
-                tracing::warn!("Model '{}' does not support presence_penalty parameter. Ignoring.", self.request_body.model);
-                return self;
-            }
-            ParameterRestriction::Any => {}
-        }
         self.request_body.presence_penalty = Some(presence_penalty);
         self
     }
@@ -1092,8 +1038,7 @@ impl ChatCompletion {
     /// Higher values (e.g., 1.0) produce more creative and diverse outputs,
     /// while lower values (e.g., 0.2) produce more deterministic and consistent outputs.
     ///
-    /// **Note:** Reasoning models (GPT-5, o-series) only support temperature=1.0.
-    /// For these models, other values will be ignored with a warning.
+    /// When sampling is restricted, values other than 1.0 are omitted with a warning at send time.
     ///
     /// # Arguments
     ///
@@ -1103,20 +1048,6 @@ impl ChatCompletion {
     ///
     /// A mutable reference to self for method chaining
     pub fn temperature(&mut self, temperature: f32) -> &mut Self {
-        let support = self.request_body.model.parameter_support();
-        match support.temperature {
-            ParameterRestriction::FixedValue(fixed) => {
-                if (temperature as f64 - fixed).abs() > f64::EPSILON {
-                    tracing::warn!("Model '{}' only supports temperature={}. Ignoring temperature={}.", self.request_body.model, fixed, temperature);
-                    return self;
-                }
-            }
-            ParameterRestriction::NotSupported => {
-                tracing::warn!("Model '{}' does not support temperature parameter. Ignoring.", self.request_body.model);
-                return self;
-            }
-            ParameterRestriction::Any => {}
-        }
         self.request_body.temperature = Some(temperature);
         self
     }
@@ -1218,22 +1149,55 @@ impl ChatCompletion {
         self.request_body.messages.clone()
     }
 
-    /// Checks if the model is a reasoning model that doesn't support custom temperature
+    /// Sets the top-p sampling threshold. Unsupported values are omitted at send time.
+    pub fn top_p(&mut self, top_p: f32) -> &mut Self {
+        self.request_body.top_p = Some(top_p);
+        self
+    }
+
+    /// Sets the Chat Completions reasoning effort.
     ///
-    /// Reasoning models (o1, o3, o4 series) only support the default temperature value of 1.0.
-    /// This method checks if the current model is one of these reasoning models.
-    ///
-    /// # Returns
-    ///
-    /// `true` if the model is a reasoning model, `false` otherwise
-    ///
-    /// # Supported Reasoning Models
-    ///
-    /// - `o1`, `o1-pro`, and variants
-    /// - `o3`, `o3-mini`, and variants
-    /// - `o4-mini` and variants
-    fn is_reasoning_model(&self) -> bool {
-        self.request_body.model.is_reasoning_model()
+    /// When effort is unset and tools are present, models that support
+    /// [`none`](ChatModel::supports_reasoning_effort_none) use it automatically.
+    /// An explicitly selected effort is sent unchanged. Use the Responses API
+    /// for function tools on GPT-6 Astra, GPT-6.1 Sol, GPT-6.2, and GPT-6.3 Astra.
+    pub fn reasoning_effort(&mut self, effort: ReasoningEffort) -> &mut Self {
+        self.request_body.reasoning_effort = Some(effort);
+        self
+    }
+
+    fn effective_request_body(&self) -> Body {
+        let mut body = self.request_body.clone();
+        let model = &body.model;
+        let support = model.parameter_support();
+        let supports_none = model.supports_reasoning_effort_none();
+
+        if supports_none && body.reasoning_effort.is_none() && body.tools.as_ref().is_some_and(|tools| !tools.is_empty()) {
+            tracing::debug!("Using reasoning_effort=none with tools for model '{}'.", model);
+            body.reasoning_effort = Some(ReasoningEffort::None);
+        }
+
+        if !(supports_none && body.reasoning_effort == Some(ReasoningEffort::None)) {
+            omit_restricted_sampling_value(model, "temperature", &mut body.temperature, support.temperature);
+            omit_restricted_sampling_value(model, "top_p", &mut body.top_p, support.top_p);
+            omit_restricted_sampling_value(model, "frequency_penalty", &mut body.frequency_penalty, support.frequency_penalty);
+            omit_restricted_sampling_value(model, "presence_penalty", &mut body.presence_penalty, support.presence_penalty);
+            omit_unsupported_parameter(model, "logprobs", &mut body.logprobs, support.logprobs);
+            omit_unsupported_parameter(model, "top_logprobs", &mut body.top_logprobs, support.top_logprobs);
+        }
+        omit_unsupported_parameter(model, "logit_bias", &mut body.logit_bias, support.logit_bias);
+
+        if let Some(n) = body.n {
+            if model.rejects_n() {
+                tracing::warn!("Model '{}' does not support n. Ignoring n={}.", model, n);
+                body.n = None;
+            } else if !support.n_multiple && n != 1 {
+                tracing::warn!("Model '{}' only supports n=1. Ignoring n={}.", model, n);
+                body.n = None;
+            }
+        }
+
+        body
     }
 
     /// Sends the chat completion request to OpenAI API
@@ -1256,23 +1220,15 @@ impl ChatCompletion {
     ///
     /// # Parameter Validation
     ///
-    /// For reasoning models (GPT-5, o-series), certain parameters have restrictions:
-    /// - `temperature`: only 1.0 supported
-    /// - `frequency_penalty`: only 0 supported
-    /// - `presence_penalty`: only 0 supported
-    /// - `logprobs`, `top_logprobs`, `logit_bias`: not supported
-    /// - `n`: only 1 supported
-    ///
-    /// **Validation occurs at two points:**
-    /// 1. At setter time (when using `with_model()` constructor) - immediate warning
-    /// 2. At API call time (fallback) - for cases where model is changed after setting params
-    ///
-    /// Unsupported parameter values are ignored with a warning and the request proceeds.
+    /// Unsupported sampling parameters are omitted with a warning before sending.
+    /// Confirmed models with effort `none` retain sampling parameters except
+    /// `logit_bias`. The builder retains all values for subsequent requests.
     ///
     /// # Example
     ///
     /// ```rust,no_run
     /// use openai_tools::chat::request::ChatCompletion;
+    /// use openai_tools::common::models::ChatModel;
     /// use openai_tools::common::message::Message;
     /// use openai_tools::common::role::Role;
     ///
@@ -1283,9 +1239,8 @@ impl ChatCompletion {
     /// let messages = vec![Message::from_string(Role::User, "Hello!")];
     ///
     /// let response = chat
-    ///     .model_id("gpt-4o-mini")
+    ///     .model(ChatModel::Gpt6Luna)
     ///     .messages(messages)
-    ///     .temperature(1.0)
     ///     .chat()
     ///     .await?;
     ///
@@ -1299,79 +1254,8 @@ impl ChatCompletion {
             return Err(OpenAIToolError::Error("Messages are not set.".into()));
         }
 
-        // Handle reasoning models that don't support certain parameters
-        // See: https://platform.openai.com/docs/guides/reasoning
-        if self.is_reasoning_model() {
-            let model = &self.request_body.model;
-
-            // Temperature: only default (1.0) is supported
-            if let Some(temp) = self.request_body.temperature {
-                if (temp - 1.0).abs() > f32::EPSILON {
-                    tracing::warn!(
-                        "Reasoning model '{}' does not support custom temperature. \
-                         Ignoring temperature={} and using default (1.0).",
-                        model,
-                        temp
-                    );
-                    self.request_body.temperature = None;
-                }
-            }
-
-            // Frequency penalty: only 0 is supported
-            if let Some(fp) = self.request_body.frequency_penalty {
-                if fp.abs() > f32::EPSILON {
-                    tracing::warn!(
-                        "Reasoning model '{}' does not support frequency_penalty. \
-                         Ignoring frequency_penalty={} and using default (0).",
-                        model,
-                        fp
-                    );
-                    self.request_body.frequency_penalty = None;
-                }
-            }
-
-            // Presence penalty: only 0 is supported
-            if let Some(pp) = self.request_body.presence_penalty {
-                if pp.abs() > f32::EPSILON {
-                    tracing::warn!(
-                        "Reasoning model '{}' does not support presence_penalty. \
-                         Ignoring presence_penalty={} and using default (0).",
-                        model,
-                        pp
-                    );
-                    self.request_body.presence_penalty = None;
-                }
-            }
-
-            // Logprobs: not supported
-            if self.request_body.logprobs.is_some() {
-                tracing::warn!("Reasoning model '{}' does not support logprobs. Ignoring logprobs parameter.", model);
-                self.request_body.logprobs = None;
-            }
-
-            // Top logprobs: not supported
-            if self.request_body.top_logprobs.is_some() {
-                tracing::warn!("Reasoning model '{}' does not support top_logprobs. Ignoring top_logprobs parameter.", model);
-                self.request_body.top_logprobs = None;
-            }
-
-            // Logit bias: not supported
-            if self.request_body.logit_bias.is_some() {
-                tracing::warn!("Reasoning model '{}' does not support logit_bias. Ignoring logit_bias parameter.", model);
-                self.request_body.logit_bias = None;
-            }
-        }
-
-        // N: reasoning models accept any value; search models only support 1.
-        // Checked here as well as in `n()` because the model may change after `n()` was called.
-        if let Some(n) = self.request_body.n {
-            if n != 1 && !self.request_body.model.parameter_support().n_multiple {
-                tracing::warn!("Model '{}' only supports n=1. Ignoring n={}.", self.request_body.model, n);
-                self.request_body.n = None;
-            }
-        }
-
-        let body = serde_json::to_string(&self.request_body)?;
+        let effective_body = self.effective_request_body();
+        let body = serde_json::to_string(&effective_body)?;
 
         let client = create_http_client(self.timeout)?;
         let mut headers = request::header::HeaderMap::new();
@@ -1383,7 +1267,7 @@ impl ChatCompletion {
 
         if cfg!(debug_assertions) {
             // Replace API key with a placeholder in debug mode
-            let body_for_debug = serde_json::to_string_pretty(&self.request_body).unwrap().replace(self.auth.api_key(), "*************");
+            let body_for_debug = serde_json::to_string_pretty(&effective_body).unwrap().replace(self.auth.api_key(), "*************");
             tracing::info!("Request body: {}", body_for_debug);
         }
 
@@ -1418,11 +1302,176 @@ impl ChatCompletion {
     }
 }
 
+fn omit_restricted_sampling_value(model: &ChatModel, name: &str, value: &mut Option<f32>, restriction: ParameterRestriction) {
+    match (restriction, *value) {
+        (ParameterRestriction::FixedValue(fixed), Some(configured)) if (f64::from(configured) - fixed).abs() > f64::EPSILON => {
+            tracing::warn!("Model '{}' only supports {}={}. Ignoring {}={}.", model, name, fixed, name, configured);
+            *value = None;
+        }
+        (ParameterRestriction::NotSupported, _) => omit_unsupported_parameter(model, name, value, false),
+        _ => {}
+    }
+}
+
+fn omit_unsupported_parameter<T>(model: &ChatModel, name: &str, value: &mut Option<T>, supported: bool) {
+    if !supported && value.take().is_some() {
+        tracing::warn!("Model '{}' does not support {}. Ignoring the parameter.", model, name);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::common::models::ChatModel;
     use std::collections::HashMap;
+
+    fn reasoning_tool() -> Tool {
+        Tool::function::<_, _, &str>("lookup", "Look up a value", vec![], false)
+    }
+
+    #[test]
+    fn test_chat_default_model() {
+        let chat = ChatCompletion::with_url("https://example.com/v1", "test-key");
+        assert_eq!(chat.request_body.model, ChatModel::Gpt6Luna);
+    }
+
+    #[test]
+    fn test_chat_tools_select_none_for_confirmed_models() {
+        for model in [
+            ChatModel::Gpt5_6,
+            ChatModel::Gpt5_6Sol,
+            ChatModel::Gpt5_6Terra,
+            ChatModel::Gpt5_6Luna,
+            ChatModel::Gpt6Sol,
+            ChatModel::Gpt6Luna,
+            ChatModel::Gpt6_1Terra,
+        ] {
+            assert!(model.supports_reasoning_effort_none(), "{model}");
+            let mut chat = ChatCompletion::test_new_with_model(model);
+            chat.tools(vec![reasoning_tool()]).temperature(0.5);
+            let json = serde_json::to_value(chat.effective_request_body()).unwrap();
+            assert_eq!(json["reasoning_effort"], "none");
+            assert_eq!(json["temperature"], 0.5);
+            assert_eq!(json["tools"].as_array().unwrap().len(), 1);
+            assert_eq!(chat.request_body.reasoning_effort, None);
+        }
+    }
+
+    #[test]
+    fn test_chat_tools_leave_effort_unset_on_other_models() {
+        for model in [
+            ChatModel::Gpt6Astra,
+            ChatModel::Gpt6_1Sol,
+            ChatModel::Gpt6_2Astra,
+            ChatModel::Gpt6_2Sol,
+            ChatModel::Gpt6_3Astra,
+            ChatModel::Gpt5_2,
+            ChatModel::Gpt4o,
+            ChatModel::custom("gpt-6.9-test"),
+        ] {
+            assert!(!model.supports_reasoning_effort_none(), "{model}");
+            let mut chat = ChatCompletion::test_new_with_model(model);
+            chat.tools(vec![reasoning_tool()]);
+            let json = serde_json::to_value(chat.effective_request_body()).unwrap();
+            assert!(json.get("reasoning_effort").is_none());
+            assert_eq!(json["tools"].as_array().unwrap().len(), 1);
+        }
+    }
+
+    #[test]
+    fn test_chat_keeps_explicit_effort() {
+        let mut chat = ChatCompletion::test_new_with_model(ChatModel::Gpt6Luna);
+        chat.tools(vec![reasoning_tool()]).reasoning_effort(ReasoningEffort::High).temperature(0.5).top_p(0.5);
+        let json = serde_json::to_value(chat.effective_request_body()).unwrap();
+        assert_eq!(json["reasoning_effort"], "high");
+        assert!(json.get("temperature").is_none());
+        assert!(json.get("top_p").is_none());
+
+        chat.model(ChatModel::Gpt6_3Astra).reasoning_effort(ReasoningEffort::None);
+        let json = serde_json::to_value(chat.effective_request_body()).unwrap();
+        assert_eq!(json["reasoning_effort"], "none");
+        assert!(json.get("temperature").is_none());
+    }
+
+    #[test]
+    fn test_chat_empty_tools_leave_effort_unset() {
+        let mut chat = ChatCompletion::test_new_with_model(ChatModel::Gpt6Luna);
+        chat.tools(vec![]).temperature(0.5);
+        let json = serde_json::to_value(chat.effective_request_body()).unwrap();
+        assert!(json.get("reasoning_effort").is_none());
+        assert!(json.get("temperature").is_none());
+    }
+
+    #[test]
+    fn test_chat_none_keeps_sampling_except_logit_bias() {
+        let mut chat = ChatCompletion::test_new_with_model(ChatModel::Gpt6Luna);
+        chat.temperature(0.5)
+            .top_p(0.25)
+            .frequency_penalty(0.5)
+            .presence_penalty(-0.5)
+            .logprobs(true)
+            .top_logprobs(3)
+            .logit_bias(HashMap::from([("123", 5)]))
+            .reasoning_effort(ReasoningEffort::None);
+        let json = serde_json::to_value(chat.effective_request_body()).unwrap();
+        assert_eq!(json["temperature"], 0.5);
+        assert_eq!(json["top_p"], 0.25);
+        assert_eq!(json["frequency_penalty"], 0.5);
+        assert_eq!(json["presence_penalty"], -0.5);
+        assert_eq!(json["logprobs"], true);
+        assert_eq!(json["top_logprobs"], 3);
+        assert!(json.get("logit_bias").is_none());
+    }
+
+    #[test]
+    fn test_chat_filters_using_final_model_and_effort_regardless_of_setter_order() {
+        let mut first = ChatCompletion::test_new_with_model(ChatModel::Gpt6_2Astra);
+        first.temperature(0.5).n(2).reasoning_effort(ReasoningEffort::None).model(ChatModel::Gpt6Luna);
+
+        let mut second = ChatCompletion::test_new_with_model(ChatModel::Gpt6_2Astra);
+        second.model(ChatModel::Gpt6Luna).reasoning_effort(ReasoningEffort::None).n(2).temperature(0.5);
+
+        let json = serde_json::to_value(first.effective_request_body()).unwrap();
+        assert_eq!(json, serde_json::to_value(second.effective_request_body()).unwrap());
+        assert_eq!(json["temperature"], 0.5);
+        assert_eq!(json["n"], 2);
+    }
+
+    #[test]
+    fn test_chat_omits_n_even_when_one_for_models_that_reject_it() {
+        for model in [ChatModel::Gpt6_3Astra, ChatModel::Gpt6_2Astra, ChatModel::Gpt6_2Sol] {
+            let mut chat = ChatCompletion::test_new_with_model(model);
+            for n in [0, 1, 2] {
+                chat.n(n);
+                assert!(serde_json::to_value(chat.effective_request_body()).unwrap().get("n").is_none());
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn test_chat_does_not_mutate_configured_body() {
+        use crate::common::role::Role;
+
+        // Header validation fails before any network request, after the effective body is prepared.
+        let mut chat = ChatCompletion::with_url("https://example.com/v1", "invalid\nkey");
+        chat.model(ChatModel::Gpt6Luna)
+            .tools(vec![reasoning_tool()])
+            .add_message(Message::from_string(Role::User, "Hello"))
+            .logit_bias(HashMap::from([("123", 5)]));
+        let before = serde_json::to_value(&chat.request_body).unwrap();
+        let error = chat.chat().await.unwrap_err();
+        assert!(error.to_string().contains("Invalid header value"));
+        assert_eq!(serde_json::to_value(&chat.request_body).unwrap(), before);
+
+        // An omitted sampling value remains available when the next request disables reasoning.
+        chat.tools(vec![]).temperature(0.5);
+        let before = serde_json::to_value(&chat.request_body).unwrap();
+        let error = chat.chat().await.unwrap_err();
+        assert!(error.to_string().contains("Invalid header value"));
+        assert_eq!(serde_json::to_value(&chat.request_body).unwrap(), before);
+        chat.reasoning_effort(ReasoningEffort::None);
+        assert_eq!(chat.effective_request_body().temperature, Some(0.5));
+    }
 
     // =============================================================================
     // Standard Model Parameter Tests
@@ -1443,13 +1492,13 @@ mod tests {
         let logit_bias: HashMap<&str, i32> = [("1234", 10)].iter().cloned().collect();
         chat.logit_bias(logit_bias);
 
-        assert_eq!(chat.request_body.temperature, Some(0.7));
-        assert_eq!(chat.request_body.frequency_penalty, Some(0.5));
-        assert_eq!(chat.request_body.presence_penalty, Some(0.5));
-        assert_eq!(chat.request_body.logprobs, Some(true));
-        assert_eq!(chat.request_body.top_logprobs, Some(5));
-        assert_eq!(chat.request_body.n, Some(3));
-        assert!(chat.request_body.logit_bias.is_some());
+        assert_eq!(chat.effective_request_body().temperature, Some(0.7));
+        assert_eq!(chat.effective_request_body().frequency_penalty, Some(0.5));
+        assert_eq!(chat.effective_request_body().presence_penalty, Some(0.5));
+        assert_eq!(chat.effective_request_body().logprobs, Some(true));
+        assert_eq!(chat.effective_request_body().top_logprobs, Some(5));
+        assert_eq!(chat.effective_request_body().n, Some(3));
+        assert!(chat.effective_request_body().logit_bias.is_some());
     }
 
     #[test]
@@ -1460,9 +1509,9 @@ mod tests {
         chat.frequency_penalty(-1.0);
         chat.presence_penalty(1.5);
 
-        assert_eq!(chat.request_body.temperature, Some(0.3));
-        assert_eq!(chat.request_body.frequency_penalty, Some(-1.0));
-        assert_eq!(chat.request_body.presence_penalty, Some(1.5));
+        assert_eq!(chat.effective_request_body().temperature, Some(0.3));
+        assert_eq!(chat.effective_request_body().frequency_penalty, Some(-1.0));
+        assert_eq!(chat.effective_request_body().presence_penalty, Some(1.5));
     }
 
     #[test]
@@ -1473,9 +1522,9 @@ mod tests {
         chat.frequency_penalty(0.8);
         chat.n(2);
 
-        assert_eq!(chat.request_body.temperature, Some(1.5));
-        assert_eq!(chat.request_body.frequency_penalty, Some(0.8));
-        assert_eq!(chat.request_body.n, Some(2));
+        assert_eq!(chat.effective_request_body().temperature, Some(1.5));
+        assert_eq!(chat.effective_request_body().frequency_penalty, Some(0.8));
+        assert_eq!(chat.effective_request_body().n, Some(2));
     }
 
     // =============================================================================
@@ -1483,92 +1532,101 @@ mod tests {
     // =============================================================================
 
     #[test]
+    #[allow(deprecated)]
     fn test_o1_ignores_non_default_temperature() {
         let mut chat = ChatCompletion::test_new_with_model(ChatModel::O1);
 
         // Non-default temperature should be ignored
         chat.temperature(0.5);
-        assert_eq!(chat.request_body.temperature, None);
+        assert_eq!(chat.effective_request_body().temperature, None);
 
         // Default temperature (1.0) should be accepted
         chat.temperature(1.0);
-        assert_eq!(chat.request_body.temperature, Some(1.0));
+        assert_eq!(chat.effective_request_body().temperature, Some(1.0));
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_o3_mini_ignores_non_default_temperature() {
         let mut chat = ChatCompletion::test_new_with_model(ChatModel::O3Mini);
 
         chat.temperature(0.3);
-        assert_eq!(chat.request_body.temperature, None);
+        assert_eq!(chat.effective_request_body().temperature, None);
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_o4_mini_ignores_non_default_temperature() {
         let mut chat = ChatCompletion::test_new_with_model(ChatModel::O4Mini);
 
         chat.temperature(0.7);
-        assert_eq!(chat.request_body.temperature, None);
+        assert_eq!(chat.effective_request_body().temperature, None);
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_o1_ignores_frequency_penalty() {
         let mut chat = ChatCompletion::test_new_with_model(ChatModel::O1);
 
         // Non-zero frequency_penalty should be ignored
         chat.frequency_penalty(0.5);
-        assert_eq!(chat.request_body.frequency_penalty, None);
+        assert_eq!(chat.effective_request_body().frequency_penalty, None);
 
         // Zero value should be accepted
         chat.frequency_penalty(0.0);
-        assert_eq!(chat.request_body.frequency_penalty, Some(0.0));
+        assert_eq!(chat.effective_request_body().frequency_penalty, Some(0.0));
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_o3_ignores_presence_penalty() {
         let mut chat = ChatCompletion::test_new_with_model(ChatModel::O3);
 
         // Non-zero presence_penalty should be ignored
         chat.presence_penalty(0.5);
-        assert_eq!(chat.request_body.presence_penalty, None);
+        assert_eq!(chat.effective_request_body().presence_penalty, None);
 
         // Zero value should be accepted
         chat.presence_penalty(0.0);
-        assert_eq!(chat.request_body.presence_penalty, Some(0.0));
+        assert_eq!(chat.effective_request_body().presence_penalty, Some(0.0));
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_o1_ignores_logprobs() {
         let mut chat = ChatCompletion::test_new_with_model(ChatModel::O1);
 
         chat.logprobs(true);
-        assert_eq!(chat.request_body.logprobs, None);
+        assert_eq!(chat.effective_request_body().logprobs, None);
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_o3_mini_ignores_top_logprobs() {
         let mut chat = ChatCompletion::test_new_with_model(ChatModel::O3Mini);
 
         chat.top_logprobs(5);
-        assert_eq!(chat.request_body.top_logprobs, None);
+        assert_eq!(chat.effective_request_body().top_logprobs, None);
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_o1_ignores_logit_bias() {
         let mut chat = ChatCompletion::test_new_with_model(ChatModel::O1);
 
         let logit_bias: HashMap<&str, i32> = [("1234", 10)].iter().cloned().collect();
         chat.logit_bias(logit_bias);
-        assert_eq!(chat.request_body.logit_bias, None);
+        assert_eq!(chat.effective_request_body().logit_bias, None);
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_o1_accepts_n_greater_than_1() {
         let mut chat = ChatCompletion::test_new_with_model(ChatModel::O1);
 
         // The API returns n choices for reasoning models, so n > 1 is kept
         chat.n(3);
-        assert_eq!(chat.request_body.n, Some(3));
+        assert_eq!(chat.effective_request_body().n, Some(3));
     }
 
     #[test]
@@ -1577,11 +1635,11 @@ mod tests {
 
         // Search models reject n > 1 ("Model incompatible request argument supplied: n")
         chat.n(3);
-        assert_eq!(chat.request_body.n, None);
+        assert_eq!(chat.effective_request_body().n, None);
 
         // n = 1 should be accepted
         chat.n(1);
-        assert_eq!(chat.request_body.n, Some(1));
+        assert_eq!(chat.effective_request_body().n, Some(1));
     }
 
     // =============================================================================
@@ -1593,10 +1651,10 @@ mod tests {
         let mut chat = ChatCompletion::test_new_with_model(ChatModel::Gpt5_2);
 
         chat.temperature(0.5);
-        assert_eq!(chat.request_body.temperature, None);
+        assert_eq!(chat.effective_request_body().temperature, None);
 
         chat.temperature(1.0);
-        assert_eq!(chat.request_body.temperature, Some(1.0));
+        assert_eq!(chat.effective_request_body().temperature, Some(1.0));
     }
 
     #[test]
@@ -1604,15 +1662,16 @@ mod tests {
         let mut chat = ChatCompletion::test_new_with_model(ChatModel::Gpt5_1);
 
         chat.temperature(0.3);
-        assert_eq!(chat.request_body.temperature, None);
+        assert_eq!(chat.effective_request_body().temperature, None);
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_gpt5_mini_ignores_frequency_penalty() {
         let mut chat = ChatCompletion::test_new_with_model(ChatModel::Gpt5Mini);
 
         chat.frequency_penalty(0.5);
-        assert_eq!(chat.request_body.frequency_penalty, None);
+        assert_eq!(chat.effective_request_body().frequency_penalty, None);
     }
 
     #[test]
@@ -1620,28 +1679,30 @@ mod tests {
         let mut chat = ChatCompletion::test_new_with_model(ChatModel::Gpt5_2Pro);
 
         chat.presence_penalty(0.8);
-        assert_eq!(chat.request_body.presence_penalty, None);
+        assert_eq!(chat.effective_request_body().presence_penalty, None);
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_gpt5_1_codex_max_ignores_logprobs() {
         let mut chat = ChatCompletion::test_new_with_model(ChatModel::Gpt5_1CodexMax);
 
         chat.logprobs(true);
-        assert_eq!(chat.request_body.logprobs, None);
+        assert_eq!(chat.effective_request_body().logprobs, None);
     }
 
     #[test]
     /// `gpt-5.2-chat-latest` points at the non-reasoning Instant snapshot, so
     /// it accepts the standard parameters that the reasoning models reject.
+    #[allow(deprecated)]
     fn test_gpt5_2_chat_latest_honors_n_greater_than_1() {
         let mut chat = ChatCompletion::test_new_with_model(ChatModel::Gpt5_2ChatLatest);
 
         chat.n(5);
-        assert_eq!(chat.request_body.n, Some(5));
+        assert_eq!(chat.effective_request_body().n, Some(5));
 
         chat.temperature(0.3);
-        assert_eq!(chat.request_body.temperature, Some(0.3));
+        assert_eq!(chat.effective_request_body().temperature, Some(0.3));
     }
 
     // =============================================================================
@@ -1649,6 +1710,7 @@ mod tests {
     // =============================================================================
 
     #[test]
+    #[allow(deprecated)]
     fn test_o1_ignores_all_restricted_parameters_at_once() {
         let mut chat = ChatCompletion::test_new_with_model(ChatModel::O1);
 
@@ -1664,13 +1726,13 @@ mod tests {
         chat.logit_bias(logit_bias);
 
         // All restricted parameters should be ignored; n is not restricted
-        assert_eq!(chat.request_body.temperature, None);
-        assert_eq!(chat.request_body.frequency_penalty, None);
-        assert_eq!(chat.request_body.presence_penalty, None);
-        assert_eq!(chat.request_body.logprobs, None);
-        assert_eq!(chat.request_body.top_logprobs, None);
-        assert_eq!(chat.request_body.n, Some(3));
-        assert_eq!(chat.request_body.logit_bias, None);
+        assert_eq!(chat.effective_request_body().temperature, None);
+        assert_eq!(chat.effective_request_body().frequency_penalty, None);
+        assert_eq!(chat.effective_request_body().presence_penalty, None);
+        assert_eq!(chat.effective_request_body().logprobs, None);
+        assert_eq!(chat.effective_request_body().top_logprobs, None);
+        assert_eq!(chat.effective_request_body().n, Some(3));
+        assert_eq!(chat.effective_request_body().logit_bias, None);
     }
 
     #[test]
@@ -1687,13 +1749,13 @@ mod tests {
         let logit_bias: HashMap<&str, i32> = [("1234", 10)].iter().cloned().collect();
         chat.logit_bias(logit_bias);
 
-        assert_eq!(chat.request_body.temperature, None);
-        assert_eq!(chat.request_body.frequency_penalty, None);
-        assert_eq!(chat.request_body.presence_penalty, None);
-        assert_eq!(chat.request_body.logprobs, None);
-        assert_eq!(chat.request_body.top_logprobs, None);
-        assert_eq!(chat.request_body.n, Some(3));
-        assert_eq!(chat.request_body.logit_bias, None);
+        assert_eq!(chat.effective_request_body().temperature, None);
+        assert_eq!(chat.effective_request_body().frequency_penalty, None);
+        assert_eq!(chat.effective_request_body().presence_penalty, None);
+        assert_eq!(chat.effective_request_body().logprobs, None);
+        assert_eq!(chat.effective_request_body().top_logprobs, None);
+        assert_eq!(chat.effective_request_body().n, Some(3));
+        assert_eq!(chat.effective_request_body().logit_bias, None);
     }
 
     // =============================================================================
@@ -1706,7 +1768,7 @@ mod tests {
 
         // Custom GPT-5 models should be treated as reasoning models
         chat.temperature(0.5);
-        assert_eq!(chat.request_body.temperature, None);
+        assert_eq!(chat.effective_request_body().temperature, None);
     }
 
     #[test]
@@ -1715,7 +1777,7 @@ mod tests {
 
         // Custom o1-series models should be treated as reasoning models
         chat.temperature(0.5);
-        assert_eq!(chat.request_body.temperature, None);
+        assert_eq!(chat.effective_request_body().temperature, None);
     }
 
     #[test]
@@ -1724,7 +1786,7 @@ mod tests {
 
         // Custom o3-series models should be treated as reasoning models
         chat.temperature(0.5);
-        assert_eq!(chat.request_body.temperature, None);
+        assert_eq!(chat.effective_request_body().temperature, None);
     }
 
     #[test]
@@ -1733,7 +1795,7 @@ mod tests {
 
         // Custom o4-series models should be treated as reasoning models
         chat.temperature(0.5);
-        assert_eq!(chat.request_body.temperature, None);
+        assert_eq!(chat.effective_request_body().temperature, None);
     }
 
     #[test]
@@ -1745,9 +1807,9 @@ mod tests {
         chat.frequency_penalty(0.5);
         chat.n(2);
 
-        assert_eq!(chat.request_body.temperature, Some(0.7));
-        assert_eq!(chat.request_body.frequency_penalty, Some(0.5));
-        assert_eq!(chat.request_body.n, Some(2));
+        assert_eq!(chat.effective_request_body().temperature, Some(0.7));
+        assert_eq!(chat.effective_request_body().frequency_penalty, Some(0.5));
+        assert_eq!(chat.effective_request_body().n, Some(2));
     }
 
     // =============================================================================
@@ -1760,11 +1822,11 @@ mod tests {
 
         // Minimum value
         chat.temperature(0.0);
-        assert_eq!(chat.request_body.temperature, Some(0.0));
+        assert_eq!(chat.effective_request_body().temperature, Some(0.0));
 
         // Maximum value
         chat.temperature(2.0);
-        assert_eq!(chat.request_body.temperature, Some(2.0));
+        assert_eq!(chat.effective_request_body().temperature, Some(2.0));
     }
 
     #[test]
@@ -1773,11 +1835,11 @@ mod tests {
 
         // Minimum value
         chat.frequency_penalty(-2.0);
-        assert_eq!(chat.request_body.frequency_penalty, Some(-2.0));
+        assert_eq!(chat.effective_request_body().frequency_penalty, Some(-2.0));
 
         // Maximum value
         chat.frequency_penalty(2.0);
-        assert_eq!(chat.request_body.frequency_penalty, Some(2.0));
+        assert_eq!(chat.effective_request_body().frequency_penalty, Some(2.0));
     }
 
     #[test]
@@ -1786,11 +1848,11 @@ mod tests {
 
         // Minimum value
         chat.presence_penalty(-2.0);
-        assert_eq!(chat.request_body.presence_penalty, Some(-2.0));
+        assert_eq!(chat.effective_request_body().presence_penalty, Some(-2.0));
 
         // Maximum value
         chat.presence_penalty(2.0);
-        assert_eq!(chat.request_body.presence_penalty, Some(2.0));
+        assert_eq!(chat.effective_request_body().presence_penalty, Some(2.0));
     }
 
     // =============================================================================
@@ -1798,32 +1860,34 @@ mod tests {
     // =============================================================================
 
     #[test]
+    #[allow(deprecated)]
     fn test_max_completion_tokens_accepted_by_all_models() {
         // Standard model
         let mut chat_standard = ChatCompletion::test_new_with_model(ChatModel::Gpt4oMini);
         chat_standard.max_completion_tokens(1000);
-        assert_eq!(chat_standard.request_body.max_completion_tokens, Some(1000));
+        assert_eq!(chat_standard.effective_request_body().max_completion_tokens, Some(1000));
 
         // Reasoning model
         let mut chat_reasoning = ChatCompletion::test_new_with_model(ChatModel::O1);
         chat_reasoning.max_completion_tokens(2000);
-        assert_eq!(chat_reasoning.request_body.max_completion_tokens, Some(2000));
+        assert_eq!(chat_reasoning.effective_request_body().max_completion_tokens, Some(2000));
 
         // GPT-5 model
         let mut chat_gpt5 = ChatCompletion::test_new_with_model(ChatModel::Gpt5_2);
         chat_gpt5.max_completion_tokens(3000);
-        assert_eq!(chat_gpt5.request_body.max_completion_tokens, Some(3000));
+        assert_eq!(chat_gpt5.effective_request_body().max_completion_tokens, Some(3000));
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_store_accepted_by_all_models() {
         let mut chat_standard = ChatCompletion::test_new_with_model(ChatModel::Gpt4oMini);
         chat_standard.store(true);
-        assert_eq!(chat_standard.request_body.store, Some(true));
+        assert_eq!(chat_standard.effective_request_body().store, Some(true));
 
         let mut chat_reasoning = ChatCompletion::test_new_with_model(ChatModel::O1);
         chat_reasoning.store(false);
-        assert_eq!(chat_reasoning.request_body.store, Some(false));
+        assert_eq!(chat_reasoning.effective_request_body().store, Some(false));
     }
 
     // =============================================================================

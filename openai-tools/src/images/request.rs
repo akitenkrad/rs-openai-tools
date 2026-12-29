@@ -7,20 +7,21 @@
 //!
 //! - **Generate**: Create images from text prompts
 //! - **Edit**: Modify existing images with new prompts and masks
-//! - **Variations**: Create variations of existing images (DALL-E 2 only)
+//! - **Variations**: Legacy DALL-E 2 endpoint for existing Azure deployments
 //!
 //! # Quick Start
 //!
 //! ```rust,no_run
-//! use openai_tools::images::request::{Images, GenerateOptions};
+//! use openai_tools::images::request::{Images, GenerateOptions, ImageModel};
 //!
 //! #[tokio::main]
 //! async fn main() -> Result<(), Box<dyn std::error::Error>> {
 //!     let images = Images::new()?;
 //!
 //!     // Generate an image
-//!     let response = images.generate("A white cat", GenerateOptions::default()).await?;
-//!     println!("Image URL: {:?}", response.data[0].url);
+//!     let options = GenerateOptions { model: Some(ImageModel::default()), ..Default::default() };
+//!     let response = images.generate("A white cat", options).await?;
+//!     println!("Generated {} images", response.data.len());
 //!
 //!     Ok(())
 //! }
@@ -52,30 +53,52 @@ pub enum ImageModel {
     /// DALL-E 2 model - supports variations, smaller sizes
     ///
     /// Retired on OpenAI; may still exist as an Azure deployment.
+    #[deprecated(
+        since = "4.0.0",
+        note = "Shut down on api.openai.com on 2026-05-12; use GptImage2_6Sunburst. Azure OpenAI deployments may still serve it."
+    )]
     #[serde(rename = "dall-e-2")]
     DallE2,
     /// DALL-E 3 model - higher quality, HD support, style options
     ///
     /// Retired on OpenAI; may still exist as an Azure deployment.
+    #[deprecated(
+        since = "4.0.0",
+        note = "Shut down on api.openai.com on 2026-05-12; use GptImage2_6Sunburst. Azure OpenAI deployments may still serve it."
+    )]
     #[serde(rename = "dall-e-3")]
     DallE3,
-    /// GPT Image model - latest generation (default)
+    /// GPT Image 1.
+    #[deprecated(
+        since = "4.0.0",
+        note = "Shut down on api.openai.com on 2026-10-23; use GptImage2_6Sunburst. Azure OpenAI deployments may still serve it."
+    )]
     #[serde(rename = "gpt-image-1")]
-    #[default]
     GptImage1,
     /// GPT Image 1 Mini - cheaper gpt-image-1 for high-volume generation
+    #[deprecated(
+        since = "4.0.0",
+        note = "Shut down on api.openai.com on 2026-12-01; use GptImage2_6Flare. Azure OpenAI deployments may still serve it."
+    )]
     #[serde(rename = "gpt-image-1-mini")]
     GptImage1Mini,
     /// GPT Image 1.5 - refreshed gpt-image-1
+    #[deprecated(
+        since = "4.0.0",
+        note = "Shut down on api.openai.com on 2026-12-01; use GptImage2_6Sunburst. Azure OpenAI deployments may still serve it."
+    )]
     #[serde(rename = "gpt-image-1.5")]
     GptImage1_5,
     /// GPT Image 2 - state-of-the-art generation and editing
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-02-10.
     #[serde(rename = "gpt-image-2")]
     GptImage2,
     /// GPT Image 2.6 Flare
     #[serde(rename = "gpt-image-2.6-flare")]
     GptImage2_6Flare,
     /// GPT Image 2.6 Sunburst
+    #[default]
     #[serde(rename = "gpt-image-2.6-sunburst")]
     GptImage2_6Sunburst,
     /// GPT Image 2.5 Flare - fast, everyday image generation and editing
@@ -108,12 +131,17 @@ pub enum ImageModel {
     /// ChatGPT Image Latest - image model currently used in ChatGPT
     ///
     /// Requires a verified organization.
+    #[deprecated(
+        since = "4.0.0",
+        note = "Shut down on api.openai.com on 2026-12-01; use GptImage2_6Sunburst. Azure OpenAI deployments may still serve it."
+    )]
     #[serde(rename = "chatgpt-image-latest")]
     ChatGptImageLatest,
 }
 
 impl ImageModel {
     /// Returns the model identifier string.
+    #[allow(deprecated)]
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::DallE2 => "dall-e-2",
@@ -500,13 +528,13 @@ impl GenerateRequest {
 ///     let images = Images::new()?;
 ///
 ///     let options = GenerateOptions {
-///         model: Some(ImageModel::DallE3),
+///         model: Some(ImageModel::GptImage2_6Sunburst),
 ///         size: Some(ImageSize::Size1024x1024),
 ///         ..Default::default()
 ///     };
 ///
 ///     let response = images.generate("A sunset over mountains", options).await?;
-///     println!("Generated image: {:?}", response.data[0].url);
+///     println!("Generated {} images", response.data.len());
 ///
 ///     Ok(())
 /// }
@@ -616,22 +644,22 @@ impl Images {
     /// # Example
     ///
     /// ```rust,no_run
-    /// use openai_tools::images::request::{Images, GenerateOptions, ImageQuality, ImageStyle};
+    /// use openai_tools::images::request::{Images, GenerateOptions, ImageModel, ImageQuality};
     ///
     /// #[tokio::main]
     /// async fn main() -> Result<(), Box<dyn std::error::Error>> {
     ///     let images = Images::new()?;
     ///
     ///     let options = GenerateOptions {
-    ///         quality: Some(ImageQuality::Hd),
-    ///         style: Some(ImageStyle::Natural),
+    ///         model: Some(ImageModel::default()),
+    ///         quality: Some(ImageQuality::High),
     ///         ..Default::default()
     ///     };
     ///
     ///     let response = images.generate("A serene lake at dawn", options).await?;
     ///
-    ///     if let Some(url) = &response.data[0].url {
-    ///         println!("Image URL: {}", url);
+    ///     if let Some(bytes) = response.data[0].as_bytes() {
+    ///         println!("Generated {} bytes", bytes?.len());
     ///     }
     ///
     ///     Ok(())
@@ -669,7 +697,7 @@ impl Images {
     /// Edits an existing image based on a prompt.
     ///
     /// Creates edited versions of an image by replacing areas indicated by
-    /// a transparent mask. Only available with DALL-E 2.
+    /// a transparent mask.
     ///
     /// # Arguments
     ///
@@ -685,19 +713,20 @@ impl Images {
     /// # Example
     ///
     /// ```rust,no_run
-    /// use openai_tools::images::request::{Images, EditOptions};
+    /// use openai_tools::images::request::{Images, EditOptions, ImageModel};
     ///
     /// #[tokio::main]
     /// async fn main() -> Result<(), Box<dyn std::error::Error>> {
     ///     let images = Images::new()?;
     ///
     ///     let options = EditOptions {
+    ///         model: Some(ImageModel::default()),
     ///         mask: Some("mask.png".to_string()),
     ///         ..Default::default()
     ///     };
     ///
     ///     let response = images.edit("original.png", "Add a red hat", options).await?;
-    ///     println!("Edited image: {:?}", response.data[0].url);
+    ///     println!("Generated {} edits", response.data.len());
     ///
     ///     Ok(())
     /// }
@@ -795,30 +824,7 @@ impl Images {
     /// * `Ok(ImageResponse)` - The image variation(s)
     /// * `Err(OpenAIToolError)` - If the request fails
     ///
-    /// # Example
-    ///
-    /// ```rust,no_run
-    /// use openai_tools::images::request::{Images, VariationOptions, ImageModel};
-    ///
-    /// #[tokio::main]
-    /// async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    ///     let images = Images::new()?;
-    ///
-    ///     let options = VariationOptions {
-    ///         model: Some(ImageModel::DallE2),
-    ///         n: Some(3),
-    ///         ..Default::default()
-    ///     };
-    ///
-    ///     let response = images.variation("original.png", options).await?;
-    ///
-    ///     for (i, image) in response.data.iter().enumerate() {
-    ///         println!("Variation {}: {:?}", i + 1, image.url);
-    ///     }
-    ///
-    ///     Ok(())
-    /// }
-    /// ```
+    /// This endpoint is retained for Azure deployments that still serve DALL-E 2.
     pub async fn variation(&self, image_path: &str, options: VariationOptions) -> Result<ImageResponse> {
         let (client, headers) = self.create_client()?;
 
@@ -889,6 +895,7 @@ mod tests {
     // =========================================================================
 
     #[test]
+    #[allow(deprecated)]
     fn test_new_image_models_as_str() {
         assert_eq!(ImageModel::GptImage2.as_str(), "gpt-image-2");
         assert_eq!(ImageModel::GptImage2_6Flare.as_str(), "gpt-image-2.6-flare");
@@ -899,6 +906,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_new_image_models_serialization() {
         for (model, expected) in [
             (ImageModel::GptImage2, "gpt-image-2"),
@@ -967,6 +975,7 @@ mod tests {
     /// Image models present in the live /v1/models listing but previously
     /// missing from the enum. Verified live against the API (August 2026).
     #[test]
+    #[allow(deprecated)]
     fn test_previously_missing_image_models() {
         for (model, expected) in [(ImageModel::GptImage1_5, "gpt-image-1.5"), (ImageModel::ChatGptImageLatest, "chatgpt-image-latest")] {
             assert_eq!(model.as_str(), expected, "Wrong model ID for {:?}", model);
@@ -981,8 +990,9 @@ mod tests {
     /// must name a model that still resolves there. The variants stay because
     /// Azure OpenAI deployments can still serve DALL-E.
     #[test]
+    #[allow(deprecated)]
     fn test_default_image_model_is_a_live_openai_model() {
-        assert_eq!(ImageModel::default(), ImageModel::GptImage1);
+        assert_eq!(ImageModel::default(), ImageModel::GptImage2_6Sunburst);
         assert_ne!(ImageModel::default(), ImageModel::DallE3, "the default must not be a retired model");
     }
 

@@ -1,12 +1,14 @@
 //! Integration tests for the OpenAI Fine-tuning API
 //!
-//! These tests require a valid OPENAI_API_KEY environment variable.
-//! Run with: cargo test --test fine_tuning_integration
+//! API shut down on api.openai.com on 2026-12-15. The tests are retained for compile checks.
 
+#[allow(deprecated)]
 use openai_tools::fine_tuning::request::FineTuning;
 
 /// Test listing fine-tuning jobs
 #[tokio::test]
+#[ignore = "API shut down on api.openai.com on 2026-12-15"]
+#[allow(deprecated)]
 async fn test_list_fine_tuning_jobs() {
     let fine_tuning = FineTuning::new().expect("Failed to create FineTuning client");
 
@@ -21,6 +23,8 @@ async fn test_list_fine_tuning_jobs() {
 
 /// Test listing fine-tuning jobs with pagination
 #[tokio::test]
+#[ignore = "API shut down on api.openai.com on 2026-12-15"]
+#[allow(deprecated)]
 async fn test_list_fine_tuning_jobs_with_pagination() {
     let fine_tuning = FineTuning::new().expect("Failed to create FineTuning client");
 
@@ -37,6 +41,8 @@ async fn test_list_fine_tuning_jobs_with_pagination() {
 
 /// Test retrieving a non-existent job (should fail gracefully)
 #[tokio::test]
+#[ignore = "API shut down on api.openai.com on 2026-12-15"]
+#[allow(deprecated)]
 async fn test_retrieve_nonexistent_job() {
     let fine_tuning = FineTuning::new().expect("Failed to create FineTuning client");
 
@@ -47,6 +53,8 @@ async fn test_retrieve_nonexistent_job() {
 
 /// Test listing events for a non-existent job (should fail gracefully)
 #[tokio::test]
+#[ignore = "API shut down on api.openai.com on 2026-12-15"]
+#[allow(deprecated)]
 async fn test_list_events_nonexistent_job() {
     let fine_tuning = FineTuning::new().expect("Failed to create FineTuning client");
 
@@ -57,6 +65,8 @@ async fn test_list_events_nonexistent_job() {
 
 /// Test listing checkpoints for a non-existent job (should fail gracefully)
 #[tokio::test]
+#[ignore = "API shut down on api.openai.com on 2026-12-15"]
+#[allow(deprecated)]
 async fn test_list_checkpoints_nonexistent_job() {
     let fine_tuning = FineTuning::new().expect("Failed to create FineTuning client");
 
@@ -72,6 +82,8 @@ async fn test_list_checkpoints_nonexistent_job() {
 /// Test creating a fine-tuning job
 /// This test requires a valid training file ID
 #[tokio::test]
+#[ignore = "API shut down on api.openai.com on 2026-12-15"]
+#[allow(deprecated)]
 async fn test_create_fine_tuning_job() {
     use openai_tools::fine_tuning::request::CreateFineTuningJobRequest;
     use openai_tools::fine_tuning::response::Hyperparameters;

@@ -40,23 +40,36 @@ use std::time::Duration;
 const AUDIO_PATH: &str = "audio";
 
 /// Text-to-speech models.
+///
+/// The default remains `tts-1`. These models are scheduled to shut down on
+/// api.openai.com on 2027-01-06, and there is no replacement on `/v1/audio/speech`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[non_exhaustive]
 pub enum TtsModel {
     /// Standard quality TTS model
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-01-06.
     #[serde(rename = "tts-1")]
     #[default]
     Tts1,
     /// High definition TTS model
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-01-06.
     #[serde(rename = "tts-1-hd")]
     Tts1Hd,
     /// GPT-4o Mini TTS model
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-01-06.
     #[serde(rename = "gpt-4o-mini-tts")]
     Gpt4oMiniTts,
     /// tts-1-1106 - dated snapshot of the standard TTS model
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-01-06.
     #[serde(rename = "tts-1-1106")]
     Tts1_1106,
     /// tts-1-hd-1106 - dated snapshot of the HD TTS model
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-01-06.
     #[serde(rename = "tts-1-hd-1106")]
     Tts1Hd1106,
 }
@@ -209,19 +222,29 @@ impl std::fmt::Display for AudioFormat {
 #[non_exhaustive]
 pub enum SttModel {
     /// Whisper v1 model
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-02-26.
     #[serde(rename = "whisper-1")]
-    #[default]
     Whisper1,
     /// GPT-4o Transcribe model
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-02-26.
     #[serde(rename = "gpt-4o-transcribe")]
     Gpt4oTranscribe,
     /// GPT-4o Mini Transcribe - cheaper GPT-4o Transcribe
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-02-26.
     #[serde(rename = "gpt-4o-mini-transcribe")]
     Gpt4oMiniTranscribe,
     /// GPT-4o Transcribe Diarize - transcription with speaker diarization
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-02-26.
     #[serde(rename = "gpt-4o-transcribe-diarize")]
     Gpt4oTranscribeDiarize,
-    /// GPT Transcribe - high-accuracy speech-to-text for file and realtime input
+    /// GPT Transcribe - high-accuracy speech-to-text for file and realtime input.
+    ///
+    /// File transcription supports `json` and `text` without timestamp granularity options.
+    #[default]
     #[serde(rename = "gpt-transcribe")]
     GptTranscribe,
     /// GPT Live Transcribe - low-latency streaming transcript deltas
@@ -352,7 +375,9 @@ pub struct TtsOptions {
 /// Options for audio transcription.
 #[derive(Debug, Clone, Default)]
 pub struct TranscribeOptions {
-    /// The model to use (defaults to whisper-1)
+    /// The model to use. Defaults to `gpt-transcribe` for JSON or text without
+    /// timestamp granularities, and to `whisper-1` for verbose JSON, SRT, VTT,
+    /// or when timestamp granularities are set.
     pub model: Option<SttModel>,
     /// The language of the input audio (ISO-639-1 code)
     pub language: Option<String>,
@@ -364,6 +389,16 @@ pub struct TranscribeOptions {
     pub temperature: Option<f32>,
     /// Timestamp granularities to include
     pub timestamp_granularities: Option<Vec<TimestampGranularity>>,
+}
+
+impl TranscribeOptions {
+    fn effective_model(&self) -> SttModel {
+        self.model.unwrap_or_else(|| match self.response_format {
+            Some(TranscriptionFormat::VerboseJson | TranscriptionFormat::Srt | TranscriptionFormat::Vtt) => SttModel::Whisper1,
+            _ if self.timestamp_granularities.is_some() => SttModel::Whisper1,
+            _ => SttModel::default(),
+        })
+    }
 }
 
 /// Options for audio translation.
@@ -665,7 +700,7 @@ impl Audio {
         let mut form = Form::new().part("file", audio_part);
 
         // Add model
-        let model = options.model.unwrap_or_default();
+        let model = options.effective_model();
         form = form.text("model", model.as_str().to_string());
 
         // Add optional parameters
@@ -1014,6 +1049,32 @@ mod tests {
     // =========================================================================
     // SttModel Tests
     // =========================================================================
+
+    #[test]
+    fn test_stt_model_default() {
+        assert_eq!(SttModel::default(), SttModel::GptTranscribe);
+    }
+
+    #[test]
+    fn test_transcription_model_selection() {
+        for format in [None, Some(TranscriptionFormat::Json), Some(TranscriptionFormat::Text)] {
+            let options = TranscribeOptions { response_format: format, ..Default::default() };
+            assert_eq!(options.effective_model(), SttModel::GptTranscribe);
+        }
+        for format in [TranscriptionFormat::VerboseJson, TranscriptionFormat::Srt, TranscriptionFormat::Vtt] {
+            let options = TranscribeOptions { response_format: Some(format), ..Default::default() };
+            assert_eq!(options.effective_model(), SttModel::Whisper1);
+        }
+        let mut options = TranscribeOptions { timestamp_granularities: Some(vec![]), ..Default::default() };
+        assert_eq!(options.effective_model(), SttModel::Whisper1);
+        options.timestamp_granularities = Some(vec![TimestampGranularity::Word]);
+        assert_eq!(options.effective_model(), SttModel::Whisper1);
+        options.response_format = Some(TranscriptionFormat::VerboseJson);
+        options.model = Some(SttModel::GptTranscribe);
+        assert_eq!(options.effective_model(), SttModel::GptTranscribe);
+        options = TranscribeOptions { model: Some(SttModel::Whisper1), ..Default::default() };
+        assert_eq!(options.effective_model(), SttModel::Whisper1);
+    }
 
     #[test]
     fn test_stt_model_as_str() {

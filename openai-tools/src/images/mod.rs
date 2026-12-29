@@ -13,7 +13,7 @@
 //! ## Quick Start
 //!
 //! ```rust,no_run
-//! use openai_tools::images::request::{Images, GenerateOptions};
+//! use openai_tools::images::request::{Images, GenerateOptions, ImageModel};
 //!
 //! #[tokio::main]
 //! async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -21,10 +21,11 @@
 //!     let images = Images::new()?;
 //!
 //!     // Generate an image
-//!     let response = images.generate("A beautiful sunset", GenerateOptions::default()).await?;
+//!     let options = GenerateOptions { model: Some(ImageModel::default()), ..Default::default() };
+//!     let response = images.generate("A beautiful sunset", options).await?;
 //!
-//!     if let Some(url) = &response.data[0].url {
-//!         println!("Image URL: {}", url);
+//!     if let Some(bytes) = response.data[0].as_bytes() {
+//!         println!("Generated {} bytes", bytes?.len());
 //!     }
 //!
 //!     Ok(())
@@ -33,11 +34,11 @@
 //!
 //! ## Usage Examples
 //!
-//! ### Generate with DALL-E 3
+//! ### Generate with GPT Image 2.6 Sunburst
 //!
 //! ```rust,no_run
 //! use openai_tools::images::request::{
-//!     Images, GenerateOptions, ImageModel, ImageSize, ImageQuality, ImageStyle
+//!     Images, GenerateOptions, ImageModel, ImageSize, ImageQuality
 //! };
 //!
 //! #[tokio::main]
@@ -45,19 +46,15 @@
 //!     let images = Images::new()?;
 //!
 //!     let options = GenerateOptions {
-//!         model: Some(ImageModel::DallE3),
-//!         size: Some(ImageSize::Size1792x1024), // Landscape
-//!         quality: Some(ImageQuality::Hd),
-//!         style: Some(ImageStyle::Natural),
+//!         model: Some(ImageModel::GptImage2_6Sunburst),
+//!         size: Some(ImageSize::Size1536x1024), // Landscape
+//!         quality: Some(ImageQuality::High),
 //!         ..Default::default()
 //!     };
 //!
 //!     let response = images.generate("A peaceful mountain lake at sunrise", options).await?;
 //!
-//!     // DALL-E 3 may revise the prompt for better results
-//!     if let Some(revised) = &response.data[0].revised_prompt {
-//!         println!("Revised prompt: {}", revised);
-//!     }
+//!     println!("Generated {} images", response.data.len());
 //!
 //!     Ok(())
 //! }
@@ -66,7 +63,7 @@
 //! ### Get Base64 Image Data
 //!
 //! ```rust,no_run
-//! use openai_tools::images::request::{Images, GenerateOptions, ResponseFormat};
+//! use openai_tools::images::request::{Images, GenerateOptions, ImageModel};
 //! use std::fs;
 //!
 //! #[tokio::main]
@@ -74,7 +71,7 @@
 //!     let images = Images::new()?;
 //!
 //!     let options = GenerateOptions {
-//!         response_format: Some(ResponseFormat::B64Json),
+//!         model: Some(ImageModel::GptImage2_6Sunburst),
 //!         ..Default::default()
 //!     };
 //!
@@ -101,7 +98,7 @@
 //!     let images = Images::new()?;
 //!
 //!     let options = EditOptions {
-//!         model: Some(ImageModel::DallE2),
+//!         model: Some(ImageModel::GptImage2_6Sunburst),
 //!         mask: Some("mask.png".to_string()), // Transparent areas will be edited
 //!         n: Some(2),
 //!         ..Default::default()
@@ -109,38 +106,15 @@
 //!
 //!     let response = images.edit("original.png", "Add a red balloon", options).await?;
 //!
-//!     for (i, image) in response.data.iter().enumerate() {
-//!         println!("Edit {}: {:?}", i + 1, image.url);
-//!     }
+//!     println!("Generated {} edits", response.data.len());
 //!
 //!     Ok(())
 //! }
 //! ```
 //!
-//! ### Create Variations
+//! ### Image Variations
 //!
-//! ```rust,no_run
-//! use openai_tools::images::request::{Images, VariationOptions, ImageModel, ImageSize};
-//!
-//! #[tokio::main]
-//! async fn main() -> Result<(), Box<dyn std::error::Error>> {
-//!     let images = Images::new()?;
-//!
-//!     // Variations only work with DALL-E 2
-//!     let options = VariationOptions {
-//!         model: Some(ImageModel::DallE2),
-//!         n: Some(4),
-//!         size: Some(ImageSize::Size512x512),
-//!         ..Default::default()
-//!     };
-//!
-//!     let response = images.variation("photo.png", options).await?;
-//!
-//!     println!("Created {} variations", response.data.len());
-//!
-//!     Ok(())
-//! }
-//! ```
+//! The variations endpoint is retained for Azure deployments that still serve DALL-E 2.
 //!
 //! ## Model Comparison
 //!
@@ -222,6 +196,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_image_model_serialization() {
         assert_eq!(serde_json::to_string(&ImageModel::DallE2).unwrap(), "\"dall-e-2\"");
         assert_eq!(serde_json::to_string(&ImageModel::DallE3).unwrap(), "\"dall-e-3\"");
@@ -256,7 +231,7 @@ mod tests {
     #[test]
     fn test_defaults() {
         // DALL-E was retired on api.openai.com, so the default names a live model.
-        assert_eq!(ImageModel::default(), ImageModel::GptImage1);
+        assert_eq!(ImageModel::default(), ImageModel::GptImage2_6Sunburst);
         assert_eq!(ImageSize::default(), ImageSize::Size1024x1024);
         assert_eq!(ImageQuality::default(), ImageQuality::Standard);
         assert_eq!(ImageStyle::default(), ImageStyle::Vivid);

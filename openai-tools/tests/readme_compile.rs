@@ -10,6 +10,7 @@ use openai_tools::chat::request::ChatCompletion;
 use openai_tools::conversations::request::Conversations;
 use openai_tools::embedding::request::Embedding;
 use openai_tools::files::request::Files;
+#[allow(deprecated)]
 use openai_tools::fine_tuning::request::FineTuning;
 use openai_tools::images::request::Images;
 use openai_tools::live::{LiveClient, LiveVoice};
@@ -17,6 +18,7 @@ use openai_tools::models::request::Models;
 use openai_tools::moderations::request::Moderations;
 use openai_tools::realtime::{Modality, RealtimeClient, Voice};
 use openai_tools::responses::request::{PromptCacheTtl, Responses, ToolChoice, ToolChoiceMode};
+#[allow(deprecated)]
 use openai_tools::videos::request::Videos;
 
 use openai_tools::common::models::{ChatModel, RealtimeModel};
@@ -28,7 +30,7 @@ async fn images_sample() -> Result<(), Box<dyn std::error::Error>> {
     let images = Images::new()?;
 
     let options = GenerateOptions {
-        model: Some(ImageModel::GptImage1Mini),
+        model: Some(ImageModel::GptImage2_6Flare),
         size: Some(ImageSize::Size1024x1024),
         quality: Some(ImageQuality::Low),
         ..Default::default()
@@ -46,7 +48,7 @@ async fn realtime_sample() -> Result<(), Box<dyn std::error::Error>> {
 
     let mut client = RealtimeClient::new();
     client
-        .model(RealtimeModel::GptRealtime_2025_08_28)
+        .model(RealtimeModel::GptRealtime2_1)
         .modalities(vec![Modality::Text, Modality::Audio])
         .voice(Voice::Alloy)
         .instructions("You are a helpful assistant.");
@@ -116,7 +118,7 @@ async fn live_sample() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-#[allow(dead_code, unused_variables)]
+#[allow(dead_code, unused_variables, deprecated)]
 async fn videos_generate_sample() -> Result<(), Box<dyn std::error::Error>> {
     let videos = Videos::new()?;
 
@@ -142,7 +144,7 @@ async fn videos_generate_sample() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-#[allow(dead_code, unused_variables)]
+#[allow(dead_code, unused_variables, deprecated)]
 async fn videos_other_sample() -> Result<(), Box<dyn std::error::Error>> {
     let videos = Videos::new()?;
 
@@ -162,7 +164,7 @@ async fn responses_crud_sample() -> Result<(), Box<dyn std::error::Error>> {
     let mut client = Responses::new();
 
     client
-        .model(ChatModel::Gpt5Mini)
+        .model(ChatModel::Gpt6_1Terra)
         .str_message("Hello!")
         .tool_choice(ToolChoice::Simple(ToolChoiceMode::Auto))
         .prompt_cache_key("my-cache-key")
@@ -173,14 +175,14 @@ async fn responses_crud_sample() -> Result<(), Box<dyn std::error::Error>> {
     let response_id = response.id.as_ref().unwrap();
     let retrieved = client.retrieve(response_id).await?;
     let items = client.list_input_items(response_id, Some(10), None, None).await?;
-    let tokens = client.get_input_tokens("gpt-5-mini", serde_json::json!("Hello!")).await?;
+    let tokens = client.get_input_tokens("gpt-6.1-terra", serde_json::json!("Hello!")).await?;
     Ok(())
 }
 
 #[allow(dead_code, unused_variables)]
 fn model_selection_sample() {
     let mut chat = ChatCompletion::new();
-    chat.model(ChatModel::Gpt6Astra);
+    chat.model(ChatModel::Gpt6_3Astra);
     chat.model(ChatModel::Gpt6_1Sol);
     chat.model(ChatModel::Gpt6Luna);
     chat.model(ChatModel::custom("ft:gpt-4.1-mini:my-org::abc123"));
@@ -189,7 +191,7 @@ fn model_selection_sample() {
     responses.model(ChatModel::Gpt5_5Pro);
 }
 
-#[allow(dead_code, unused_variables)]
+#[allow(dead_code, unused_variables, deprecated)]
 fn module_imports_resolve() -> Result<(), Box<dyn std::error::Error>> {
     let _ = ChatCompletion::new();
     let _ = Responses::new();

@@ -32,7 +32,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! openai-tools = "3.4"
+//! openai-tools = "4.0"
 //! tokio = { version = "1.0", features = ["full"] }
 //! serde = { version = "1.0", features = ["derive"] }
 //! ```
@@ -59,9 +59,8 @@
 //!     ];
 //!
 //!     let response = chat
-//!         .model(ChatModel::Gpt4oMini)  // Type-safe model selection
+//!         .model(ChatModel::Gpt6Luna)  // Type-safe model selection
 //!         .messages(messages)
-//!         .temperature(0.7)
 //!         .chat()
 //!         .await?;
 //!
@@ -100,7 +99,7 @@
 //!     ];
 //!
 //!     let response = chat
-//!         .model(ChatModel::Gpt4oMini)
+//!         .model(ChatModel::Gpt6Luna)
 //!         .messages(messages)
 //!         .json_schema(schema)
 //!         .chat()
@@ -141,7 +140,7 @@
 //!     ];
 //!
 //!     let response = chat
-//!         .model(ChatModel::Gpt4oMini)
+//!         .model(ChatModel::Gpt6Luna)
 //!         .messages(messages)
 //!         .tools(vec![weather_tool])
 //!         .chat()
@@ -186,7 +185,7 @@
 //!     );
 //!
 //!     let response = chat
-//!         .model(ChatModel::Gpt4oMini)
+//!         .model(ChatModel::Gpt6Luna)
 //!         .messages(vec![message])
 //!         .chat()
 //!         .await?;
@@ -207,7 +206,7 @@
 //!     let mut responses = Responses::new();
 //!
 //!     responses
-//!         .model(ChatModel::Gpt4oMini)
+//!         .model(ChatModel::Gpt6Luna)
 //!         .instructions("You are an image analysis assistant.");
 //!
 //!     let message = Message::from_message_array(
@@ -415,9 +414,8 @@
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
 //! // Chat/Responses API
 //! let mut chat = ChatCompletion::new();
-//! chat.model(ChatModel::Gpt4oMini);      // Cost-effective
-//! chat.model(ChatModel::Gpt4o);          // Most capable
-//! chat.model(ChatModel::O3Mini);         // Reasoning model
+//! chat.model(ChatModel::Gpt6Luna);        // High-volume tasks
+//! chat.model(ChatModel::Gpt6_3Astra);     // Flagship reasoning model
 //!
 //! // Embedding API
 //! let mut embedding = Embedding::new()?;

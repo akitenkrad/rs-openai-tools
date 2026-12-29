@@ -1,25 +1,16 @@
 //! Integration tests for the OpenAI Videos API.
 //!
-//! These tests require a valid OPENAI_API_KEY environment variable.
-//! Run with: cargo test --test videos_integration
-//!
-//! # Cost
-//!
-//! Video generation is billed per second of output and is far more expensive
-//! than a text completion. The tests that run by default only exercise the
-//! free read paths (list, error handling). The test that actually generates a
-//! clip is marked `#[ignore]`; run it deliberately with:
-//!
-//! ```bash
-//! cargo test --test videos_integration -- --ignored --nocapture
-//! ```
+//! API shut down on api.openai.com on 2026-09-24. The tests are retained for compile checks.
 
+#[allow(deprecated)]
 use openai_tools::videos::request::{CreateVideoOptions, VideoSeconds, VideoSize, Videos};
 use openai_tools::videos::response::VideoStatus;
 
 /// Listing videos exercises auth, URL construction and response parsing
 /// without generating anything.
 #[tokio::test]
+#[ignore = "API shut down on api.openai.com on 2026-09-24"]
+#[allow(deprecated)]
 async fn test_list_videos() {
     let videos = Videos::new().expect("Should create Videos client");
     let response = videos.list(Some(5), None, None).await.expect("Should list videos");
@@ -38,6 +29,8 @@ async fn test_list_videos() {
 
 /// The `order` and `limit` query parameters must be accepted by the API.
 #[tokio::test]
+#[ignore = "API shut down on api.openai.com on 2026-09-24"]
+#[allow(deprecated)]
 async fn test_list_videos_with_order() {
     use openai_tools::videos::request::SortOrder;
 
@@ -49,6 +42,8 @@ async fn test_list_videos_with_order() {
 
 /// Retrieving an unknown video must surface an API error rather than panic.
 #[tokio::test]
+#[ignore = "API shut down on api.openai.com on 2026-09-24"]
+#[allow(deprecated)]
 async fn test_retrieve_nonexistent_video() {
     let videos = Videos::new().expect("Should create Videos client");
     let result = videos.retrieve("video_does_not_exist_000").await;
@@ -60,6 +55,8 @@ async fn test_retrieve_nonexistent_video() {
 /// Downloading content for an unknown video must surface an API error rather
 /// than returning the error body as if it were video bytes.
 #[tokio::test]
+#[ignore = "API shut down on api.openai.com on 2026-09-24"]
+#[allow(deprecated)]
 async fn test_content_nonexistent_video() {
     let videos = Videos::new().expect("Should create Videos client");
     let result = videos.content("video_does_not_exist_000", None).await;
@@ -67,10 +64,10 @@ async fn test_content_nonexistent_video() {
     assert!(result.is_err(), "Downloading an unknown video should fail");
 }
 
-/// End-to-end generation. Ignored by default because it costs real money and
-/// takes minutes to complete.
+/// End-to-end generation.
 #[tokio::test]
-#[ignore = "generates a real video: billed per second and takes minutes"]
+#[ignore = "API shut down on api.openai.com on 2026-09-24"]
+#[allow(deprecated)]
 async fn test_create_and_poll_video() {
     let videos = Videos::new().expect("Should create Videos client");
 

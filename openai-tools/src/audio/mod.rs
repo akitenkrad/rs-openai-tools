@@ -274,7 +274,7 @@ mod tests {
         assert_eq!(TtsModel::default(), TtsModel::Tts1);
         assert_eq!(Voice::default(), Voice::Alloy);
         assert_eq!(AudioFormat::default(), AudioFormat::Mp3);
-        assert_eq!(SttModel::default(), SttModel::Whisper1);
+        assert_eq!(SttModel::default(), SttModel::GptTranscribe);
         assert_eq!(TranscriptionFormat::default(), TranscriptionFormat::Json);
     }
 

@@ -267,6 +267,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_moderation_model_serialization() {
         let model = ModerationModel::OmniModerationLatest;
         let json = serde_json::to_string(&model).expect("Should serialize ModerationModel");
@@ -278,6 +279,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_moderation_model_as_str() {
         assert_eq!(ModerationModel::OmniModerationLatest.as_str(), "omni-moderation-latest");
         assert_eq!(ModerationModel::TextModerationLatest.as_str(), "text-moderation-latest");

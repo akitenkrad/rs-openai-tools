@@ -70,7 +70,7 @@ pub enum ParameterRestriction {
 /// ```rust
 /// use openai_tools::common::models::{ChatModel, ParameterRestriction};
 ///
-/// let model = ChatModel::O3Mini;
+/// let model = ChatModel::Gpt6_3Astra;
 /// let support = model.parameter_support();
 ///
 /// // Reasoning models only support temperature = 1.0
@@ -95,7 +95,7 @@ pub struct ParameterSupport {
     pub logit_bias: bool,
     /// Whether n > 1 (multiple completions) is supported (Chat API only)
     pub n_multiple: bool,
-    /// Top P parameter restriction (Responses API only)
+    /// Top P parameter restriction (Chat & Responses API)
     pub top_p: ParameterRestriction,
     /// Whether reasoning parameter is supported (Responses API only, reasoning models)
     pub reasoning: bool,
@@ -127,8 +127,7 @@ impl ParameterSupport {
     /// - frequency_penalty: only 0
     /// - presence_penalty: only 0
     /// - logprobs, top_logprobs, logit_bias: not supported
-    /// - n: any value (verified against the API in September 2026 for the
-    ///   o-series and GPT-5 through GPT-6, all of which return `n` choices)
+    /// - n: multiple choices by default; GPT-6.3 Astra, GPT-6.2 Astra, and GPT-6.2 Sol reject the parameter
     /// - reasoning: supported
     pub fn reasoning_model() -> Self {
         Self {
@@ -164,13 +163,14 @@ impl ParameterSupport {
 /// # Model Categories
 ///
 /// ## GPT-6 Series (Latest Flagship)
+/// - [`Gpt6_3Astra`](Self::Gpt6_3Astra): GPT-6.3 Astra reasoning model
 /// - [`Gpt6_2Astra`](Self::Gpt6_2Astra): GPT-6.2 Astra reasoning model
 /// - [`Gpt6_2Sol`](Self::Gpt6_2Sol): GPT-6.2 Sol reasoning model
 /// - [`Gpt6_1Terra`](Self::Gpt6_1Terra): Fast, efficient model for visual reasoning and computer use
 /// - [`Gpt6_1Sol`](Self::Gpt6_1Sol): GPT-6.1 Sol ($2 / $10)
 /// - [`Gpt6Astra`](Self::Gpt6Astra): GPT-6 Astra ($10 input / $50 output per million tokens)
 /// - [`Gpt6Sol`](Self::Gpt6Sol): Complex coding and professional tasks ($2 / $10)
-/// - [`Gpt6Luna`](Self::Gpt6Luna): High-volume routine tasks ($0.10 / $0.50)
+/// - [`Gpt6Luna`](Self::Gpt6Luna): High-volume routine tasks ($0.10 / $0.50), Chat Completions default
 ///
 /// ## Instant (non-reasoning)
 /// - [`ChatLatest`](Self::ChatLatest): Latest Instant model used in ChatGPT
@@ -213,7 +213,7 @@ impl ParameterSupport {
 /// - `xhigh`: Extra-high reasoning
 /// - `max`: Maximum reasoning (GPT-6 series, Responses API only)
 ///
-/// GPT-6.2 Astra and Sol reject `none`; use `low` when replacing `none` or
+/// GPT-6.3 Astra and GPT-6.2 Astra and Sol reject `none`; use `low` when replacing `none` or
 /// `minimal`. GPT-6.1 Terra rejects `minimal` and supports `none`, `low`,
 /// `medium` (default), `high`, `xhigh`, and `max`.
 ///
@@ -223,7 +223,7 @@ impl ParameterSupport {
 /// use openai_tools::common::models::ChatModel;
 ///
 /// // Check if a model is a reasoning model
-/// let model = ChatModel::O3Mini;
+/// let model = ChatModel::Gpt6_3Astra;
 /// assert!(model.is_reasoning_model());
 ///
 /// // GPT-5 models are also reasoning models
@@ -231,16 +231,28 @@ impl ParameterSupport {
 /// assert!(gpt5.is_reasoning_model());
 ///
 /// // Get the API model ID string
-/// assert_eq!(model.as_str(), "o3-mini");
+/// assert_eq!(model.as_str(), "gpt-6.3-astra");
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[non_exhaustive]
 pub enum ChatModel {
     // === GPT-6 Series (Latest Flagship) ===
+    /// GPT-6.3 Astra reasoning model.
+    ///
+    /// - Context: 1,050,000 tokens, 128,000 maximum output tokens
+    /// - Input: text, image, and audio
+    /// - Responses reasoning effort: `low`, `medium`, `high`, `xhigh`, and `max`
+    /// - Chat Completions reasoning effort: `low`, `medium`, `high`, and `xhigh`
+    /// - Function tools require the Responses API
+    /// - Chat Completions rejects the `n` parameter
+    #[serde(rename = "gpt-6.3-astra")]
+    Gpt6_3Astra,
+
     /// GPT-6.2 Astra reasoning model
     ///
     /// - Supports Chat Completions and Responses APIs
     /// - Tool calling requires the Responses API
+    /// - Chat Completions rejects the `n` parameter
     /// - Rejects reasoning effort `none`; use `low` when replacing `none` or
     ///   `minimal`
     /// - Does not support `temperature`, `top_p`, `logprobs`, or `top_logprobs`
@@ -256,6 +268,7 @@ pub enum ChatModel {
     ///
     /// - Supports Chat Completions and Responses APIs
     /// - Tool calling requires the Responses API
+    /// - Chat Completions rejects the `n` parameter
     /// - Rejects reasoning effort `none`; use `low` when replacing `none` or
     ///   `minimal`
     /// - Does not support `temperature`, `top_p`, `logprobs`, or `top_logprobs`
@@ -271,7 +284,7 @@ pub enum ChatModel {
     ///
     /// - Supports reasoning effort `none`, `low`, `medium` (default), `high`,
     ///   `xhigh`, and `max`; `minimal` is unsupported
-    /// - Tool calling requires the Responses API
+    /// - Chat Completions supports function tools with reasoning effort `none`
     #[serde(rename = "gpt-6.1-terra")]
     Gpt6_1Terra,
 
@@ -307,6 +320,7 @@ pub enum ChatModel {
     /// - Pricing: $0.10 input / $0.50 output per million tokens
     /// - Supports Chat Completions and Responses APIs
     /// - Responses reasoning effort: none, low, medium, high, xhigh, max
+    #[default]
     #[serde(rename = "gpt-6-luna")]
     Gpt6Luna,
 
@@ -386,6 +400,8 @@ pub enum ChatModel {
     ///
     /// - Context: 400K tokens
     /// - Supports: reasoning.effort (none (default), low, medium, high, xhigh)
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-04-01.
     #[serde(rename = "gpt-5.4-nano")]
     Gpt5_4Nano,
 
@@ -395,6 +411,7 @@ pub enum ChatModel {
     /// Points to the GPT-5.3 Instant snapshot used in ChatGPT.
     ///
     /// **Deprecated by OpenAI** - GPT-5.6 is recommended for most API usage.
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-08-10; use Gpt5_6Sol. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "gpt-5.3-chat-latest")]
     Gpt5_3ChatLatest,
 
@@ -404,6 +421,8 @@ pub enum ChatModel {
     /// - Available in Responses API only (no Chat Completions)
     /// - Context: 400K tokens, 128K max output
     /// - Supports: reasoning.effort (low, medium, high, xhigh)
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-04-01.
     #[serde(rename = "gpt-5.3-codex")]
     Gpt5_3Codex,
 
@@ -412,12 +431,14 @@ pub enum ChatModel {
     /// - Available in Responses API only (no Chat Completions)
     /// - Context: 400K tokens
     /// - Supports: reasoning.effort (low, medium, high, xhigh)
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-07-23; use Gpt5_6Sol. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "gpt-5.2-codex")]
     Gpt5_2Codex,
 
     /// GPT-5.1 Codex - GPT-5 optimized for agentic coding tasks
     ///
     /// - Available in Responses API only (no Chat Completions)
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-07-23; use Gpt5_6Sol. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "gpt-5.1-codex")]
     Gpt5_1Codex,
 
@@ -429,10 +450,12 @@ pub enum ChatModel {
     Gpt5SearchApi,
 
     /// GPT-4o Search Preview - GPT-4o with built-in web search
+    #[deprecated(since = "4.0.0", note = "No longer available on api.openai.com; use Gpt5SearchApi. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "gpt-4o-search-preview")]
     Gpt4oSearchPreview,
 
     /// GPT-4o Mini Search Preview - GPT-4o Mini with built-in web search
+    #[deprecated(since = "4.0.0", note = "No longer available on api.openai.com; use Gpt5SearchApi. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "gpt-4o-mini-search-preview")]
     Gpt4oMiniSearchPreview,
 
@@ -440,6 +463,8 @@ pub enum ChatModel {
     /// GPT Audio - audio-capable chat model
     ///
     /// Requires an audio input content part or an audio output modality.
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-01-20.
     #[serde(rename = "gpt-audio")]
     GptAudio,
 
@@ -448,17 +473,21 @@ pub enum ChatModel {
     GptAudio1_5,
 
     /// GPT Audio Mini - cost-efficient audio-capable chat model
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-01-20.
     #[serde(rename = "gpt-audio-mini")]
     GptAudioMini,
 
     // === GPT-5 Series ===
     /// GPT-5 - Original GPT-5 flagship reasoning model
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-12-11; use Gpt6_2Sol. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "gpt-5")]
     Gpt5,
 
     /// GPT-5 Pro - GPT-5 with more compute for difficult questions
     ///
     /// - Available in Responses API only (no Chat Completions)
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-12-11; use Gpt6_2Sol. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "gpt-5-pro")]
     Gpt5Pro,
 
@@ -476,6 +505,7 @@ pub enum ChatModel {
     /// non-reasoning model, so it accepts the full standard parameter set.
     ///
     /// **Deprecated by OpenAI** - GPT-5.6 is recommended for most API usage.
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-08-10; use Gpt5_6Sol. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "gpt-5.2-chat-latest")]
     Gpt5_2ChatLatest,
 
@@ -490,6 +520,8 @@ pub enum ChatModel {
     ///
     /// - Defaults to no reasoning (effort: none)
     /// - Supports: reasoning.effort (none, low, medium, high)
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-04-01.
     #[serde(rename = "gpt-5.1")]
     Gpt5_1,
 
@@ -497,6 +529,7 @@ pub enum ChatModel {
     ///
     /// Points to the GPT-5.1 Instant snapshot used in ChatGPT. This is a
     /// non-reasoning model, so it accepts the full standard parameter set.
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-07-23; use Gpt5_6Sol. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "gpt-5.1-chat-latest")]
     Gpt5_1ChatLatest,
 
@@ -504,86 +537,108 @@ pub enum ChatModel {
     ///
     /// - Available in Responses API only
     /// - Supports: reasoning.effort (none, medium, high, xhigh)
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-07-23; use Gpt5_6Sol. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "gpt-5.1-codex-max")]
     Gpt5_1CodexMax,
 
     /// GPT-5 Mini - Smaller, faster GPT-5 variant
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-12-11; use Gpt6_1Terra. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "gpt-5-mini")]
     Gpt5Mini,
 
     /// GPT-5 Nano - Fastest, most cost-efficient GPT-5 variant
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-12-11; use Gpt6Luna. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "gpt-5-nano")]
     Gpt5Nano,
 
     // === GPT-4.1 Series ===
     /// GPT-4.1 - Smartest non-reasoning model with 1M token context
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-01-14.
     #[serde(rename = "gpt-4.1")]
     Gpt4_1,
 
     /// GPT-4.1 Mini - Balanced performance and cost
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-01-14.
     #[serde(rename = "gpt-4.1-mini")]
     Gpt4_1Mini,
 
     /// GPT-4.1 Nano - Fastest and most cost-efficient
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-10-23; use Gpt5_6Luna. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "gpt-4.1-nano")]
     Gpt4_1Nano,
 
     // === GPT-4o Series ===
     /// GPT-4o - High-intelligence flagship model (multimodal)
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-01-14.
     #[serde(rename = "gpt-4o")]
     Gpt4o,
 
     /// GPT-4o Mini - Cost-effective GPT-4o variant
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-01-14.
     #[serde(rename = "gpt-4o-mini")]
-    #[default]
     Gpt4oMini,
 
     /// GPT-4o Audio Preview - Audio-capable GPT-4o
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-05-07; use GptAudio1_5. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "gpt-4o-audio-preview")]
     Gpt4oAudioPreview,
 
     // === GPT-4 Series ===
     /// GPT-4 Turbo - High capability with faster responses
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-10-23; use Gpt5_6Sol. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "gpt-4-turbo")]
     Gpt4Turbo,
 
     /// GPT-4 - Original GPT-4 model
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-10-23; use Gpt5_6Sol. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "gpt-4")]
     Gpt4,
 
     // === GPT-3.5 Series ===
     /// GPT-3.5 Turbo - Fast and cost-effective
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-10-23; use Gpt5_6Terra. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "gpt-3.5-turbo")]
     Gpt3_5Turbo,
 
     /// GPT-3.5 Turbo 16K - legacy extended-context GPT-3.5 Turbo
+    #[deprecated(since = "4.0.0", note = "No longer available on api.openai.com; use Gpt5_6Terra. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "gpt-3.5-turbo-16k")]
     Gpt3_5Turbo16k,
 
     // === Reasoning Models (o-series) ===
     /// O1 - Full reasoning model for complex tasks
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-10-23; use Gpt5_6Sol. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "o1")]
     O1,
 
     /// O1 Pro - O1 with more compute for complex problems
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-10-23; use Gpt5_6Sol. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "o1-pro")]
     O1Pro,
 
     /// O3 - Latest full reasoning model
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-12-11; use Gpt6_2Sol. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "o3")]
     O3,
 
     /// O3 Pro - O3 with more compute
     ///
     /// - Available in Responses API only (no Chat Completions)
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-12-11; use Gpt6_2Sol. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "o3-pro")]
     O3Pro,
 
     /// O3 Mini - Smaller, faster reasoning model
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-10-23; use Gpt5_6Sol. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "o3-mini")]
     O3Mini,
 
     /// O4 Mini - Fast, cost-efficient reasoning model
+    #[deprecated(since = "4.0.0", note = "Shut down on api.openai.com on 2026-10-23; use Gpt5_6Terra. Azure OpenAI deployments may still serve it.")]
     #[serde(rename = "o4-mini")]
     O4Mini,
 
@@ -602,12 +657,14 @@ impl ChatModel {
     /// use openai_tools::common::models::ChatModel;
     ///
     /// assert_eq!(ChatModel::Gpt4oMini.as_str(), "gpt-4o-mini");
-    /// assert_eq!(ChatModel::O3Mini.as_str(), "o3-mini");
+    /// assert_eq!(ChatModel::Gpt6_3Astra.as_str(), "gpt-6.3-astra");
     /// assert_eq!(ChatModel::Gpt5_2.as_str(), "gpt-5.2");
     /// ```
+    #[allow(deprecated)]
     pub fn as_str(&self) -> &str {
         match self {
             // GPT-6 Series
+            Self::Gpt6_3Astra => "gpt-6.3-astra",
             Self::Gpt6_2Astra => "gpt-6.2-astra",
             Self::Gpt6_2Sol => "gpt-6.2-sol",
             Self::Gpt6_1Terra => "gpt-6.1-terra",
@@ -693,16 +750,17 @@ impl ChatModel {
     /// ```rust
     /// use openai_tools::common::models::ChatModel;
     ///
-    /// assert!(ChatModel::O3Mini.is_reasoning_model());
+    /// assert!(ChatModel::Gpt6_3Astra.is_reasoning_model());
     /// assert!(ChatModel::Gpt5_2.is_reasoning_model());
     /// assert!(!ChatModel::Gpt4oMini.is_reasoning_model());
     /// assert!(!ChatModel::Gpt4_1.is_reasoning_model());
     /// ```
+    #[allow(deprecated)]
     pub fn is_reasoning_model(&self) -> bool {
         matches!(
             self,
             // GPT-6 series
-            Self::Gpt6_2Astra | Self::Gpt6_2Sol | Self::Gpt6_1Terra | Self::Gpt6_1Sol | Self::Gpt6Astra | Self::Gpt6Sol | Self::Gpt6Luna |
+            Self::Gpt6_3Astra | Self::Gpt6_2Astra | Self::Gpt6_2Sol | Self::Gpt6_1Terra | Self::Gpt6_1Sol | Self::Gpt6Astra | Self::Gpt6Sol | Self::Gpt6Luna |
             // GPT-5.6 series
             Self::Gpt5_6 | Self::Gpt5_6Sol | Self::Gpt5_6Terra | Self::Gpt5_6Luna |
             // GPT-5.5 series
@@ -722,7 +780,7 @@ impl ChatModel {
             // so neither must be caught by the prefix heuristic.
             Self::Custom(s) if !s.ends_with("-chat-latest")
                 && !s.contains("-search")
-                && (s.starts_with("gpt-5") || s.starts_with("o1") || s.starts_with("o3") || s.starts_with("o4"))
+                && (s.starts_with("gpt-6") || s.starts_with("gpt-5") || s.starts_with("o1") || s.starts_with("o3") || s.starts_with("o4"))
         )
     }
 
@@ -738,10 +796,11 @@ impl ChatModel {
     /// ```rust
     /// use openai_tools::common::models::ChatModel;
     ///
-    /// assert!(ChatModel::Gpt4oSearchPreview.is_search_model());
-    /// assert!(!ChatModel::Gpt4oSearchPreview.is_reasoning_model());
+    /// assert!(ChatModel::Gpt5SearchApi.is_search_model());
+    /// assert!(!ChatModel::Gpt5SearchApi.is_reasoning_model());
     /// assert!(!ChatModel::Gpt4oMini.is_search_model());
     /// ```
+    #[allow(deprecated)]
     pub fn is_search_model(&self) -> bool {
         matches!(self, Self::Gpt5SearchApi | Self::Gpt4oSearchPreview | Self::Gpt4oMiniSearchPreview)
             || matches!(self, Self::Custom(s) if s.contains("-search"))
@@ -751,6 +810,8 @@ impl ChatModel {
     ///
     /// This method provides detailed information about which parameters
     /// are supported by the model and any restrictions that apply.
+    /// Chat Completions relaxes sampling restrictions when the model supports
+    /// and uses `reasoning_effort: "none"`.
     ///
     /// # Example
     ///
@@ -764,7 +825,7 @@ impl ChatModel {
     /// assert!(support.logprobs);
     ///
     /// // Reasoning model has restrictions
-    /// let reasoning = ChatModel::O3Mini;
+    /// let reasoning = ChatModel::Gpt6_3Astra;
     /// let support = reasoning.parameter_support();
     /// assert_eq!(support.temperature, ParameterRestriction::FixedValue(1.0));
     /// assert!(!support.logprobs);
@@ -774,10 +835,21 @@ impl ChatModel {
         if self.is_search_model() {
             ParameterSupport::search_model()
         } else if self.is_reasoning_model() {
-            ParameterSupport::reasoning_model()
+            ParameterSupport { n_multiple: !self.rejects_n(), ..ParameterSupport::reasoning_model() }
         } else {
             ParameterSupport::standard_model()
         }
+    }
+
+    /// Returns whether the model is confirmed to accept `reasoning_effort: "none"`
+    /// in Chat Completions. Only confirmed models return `true`.
+    pub fn supports_reasoning_effort_none(&self) -> bool {
+        matches!(self, Self::Gpt5_6 | Self::Gpt5_6Sol | Self::Gpt5_6Terra | Self::Gpt5_6Luna | Self::Gpt6Sol | Self::Gpt6Luna | Self::Gpt6_1Terra)
+    }
+
+    /// Returns whether Chat Completions rejects `n` even when its value is 1.
+    pub(crate) fn rejects_n(&self) -> bool {
+        matches!(self.as_str(), "gpt-6.3-astra" | "gpt-6.2-astra" | "gpt-6.2-sol")
     }
 
     /// Creates a custom model from a string.
@@ -804,9 +876,11 @@ impl std::fmt::Display for ChatModel {
 }
 
 impl From<&str> for ChatModel {
+    #[allow(deprecated)]
     fn from(s: &str) -> Self {
         match s {
             // GPT-6 Series
+            "gpt-6.3-astra" => Self::Gpt6_3Astra,
             "gpt-6.2-astra" => Self::Gpt6_2Astra,
             "gpt-6.2-sol" => Self::Gpt6_2Sol,
             "gpt-6.1-terra" => Self::Gpt6_1Terra,
@@ -994,15 +1068,15 @@ impl From<&str> for EmbeddingModel {
 ///
 /// # Available Models
 ///
-/// - [`GptRealtime_2025_08_28`](Self::GptRealtime_2025_08_28): GPT Realtime model (default)
+/// - [`GptRealtime2_1`](Self::GptRealtime2_1): GPT Realtime 2.1 (default)
 ///
 /// # Example
 ///
 /// ```rust
 /// use openai_tools::common::models::RealtimeModel;
 ///
-/// let model = RealtimeModel::GptRealtime_2025_08_28;
-/// assert_eq!(model.as_str(), "gpt-realtime-2025-08-28");
+/// let model = RealtimeModel::default();
+/// assert_eq!(model.as_str(), "gpt-realtime-2.1");
 /// ```
 ///
 /// # Reference
@@ -1017,6 +1091,7 @@ pub enum RealtimeModel {
     /// - Context: 128K tokens, 32K max output
     /// - Improved alphanumeric recognition, silence/noise handling and
     ///   interruption behavior
+    #[default]
     #[serde(rename = "gpt-realtime-2.1")]
     GptRealtime2_1,
 
@@ -1025,14 +1100,20 @@ pub enum RealtimeModel {
     GptRealtime2_1Mini,
 
     /// gpt-realtime-2 - Previous generation realtime voice model
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-06-01.
     #[serde(rename = "gpt-realtime-2")]
     GptRealtime2,
 
     /// gpt-realtime - Alias tracking the current realtime voice model
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-01-20.
     #[serde(rename = "gpt-realtime")]
     GptRealtime,
 
     /// gpt-realtime-mini - Cost-efficient realtime voice model
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-01-20.
     #[serde(rename = "gpt-realtime-mini")]
     GptRealtimeMini,
 
@@ -1046,13 +1127,10 @@ pub enum RealtimeModel {
     #[serde(rename = "gpt-realtime-translate")]
     GptRealtimeTranslate,
 
-    /// gpt-realtime-2025-08-28 - GPT Realtime model (default)
+    /// gpt-realtime-2025-08-28 - GPT Realtime snapshot.
     ///
-    /// Kept as the default so that existing callers of `RealtimeClient::new()`
-    /// keep reaching the same model. Select a newer model explicitly with
-    /// [`RealtimeClient::model`](crate::realtime::RealtimeClient::model).
+    /// Scheduled to shut down on api.openai.com on 2027-01-20.
     #[serde(rename = "gpt-realtime-2025-08-28")]
-    #[default]
     GptRealtime_2025_08_28,
 
     /// Custom model ID for new models not yet in enum
@@ -1113,13 +1191,22 @@ impl From<&str> for RealtimeModel {
 #[non_exhaustive]
 pub enum LiveModel {
     /// GPT Live 1 speech-to-speech model.
+    ///
+    /// Scheduled to shut down on api.openai.com on 2027-06-01.
     #[serde(rename = "gpt-live-1")]
-    #[default]
     GptLive1,
 
-    /// GPT Live 1.1 speech-to-speech model.
+    /// GPT Live 1.1 speech-to-speech model (default).
+    #[default]
     #[serde(rename = "gpt-live-1.1")]
     GptLive1_1,
+
+    /// GPT Live 1.2.
+    ///
+    /// This client does not support video input, the new voices, or
+    /// `speech_eagerness` for this model.
+    #[serde(rename = "gpt-live-1.2")]
+    GptLive1_2,
 
     /// A model identifier not yet represented by a dedicated variant.
     #[serde(untagged)]
@@ -1132,6 +1219,7 @@ impl LiveModel {
         match self {
             Self::GptLive1 => "gpt-live-1",
             Self::GptLive1_1 => "gpt-live-1.1",
+            Self::GptLive1_2 => "gpt-live-1.2",
             Self::Custom(model) => model,
         }
     }
@@ -1153,6 +1241,7 @@ impl From<&str> for LiveModel {
         match model {
             "gpt-live-1" => Self::GptLive1,
             "gpt-live-1.1" => Self::GptLive1_1,
+            "gpt-live-1.2" => Self::GptLive1_2,
             other => Self::Custom(other.to_string()),
         }
     }
@@ -1162,7 +1251,10 @@ impl From<&str> for LiveModel {
 // Fine-tuning Models
 // ============================================================================
 
-/// Base models that can be used for fine-tuning.
+/// Base models for legacy fine-tuning requests.
+///
+/// The self-serve fine-tuning API shut down on api.openai.com on 2026-12-15.
+/// The default remains `gpt-4o-mini-2024-07-18` for existing requests.
 ///
 /// This enum covers all models that can be fine-tuned via the Fine-tuning API
 /// (`/v1/fine_tuning/jobs`). Note that fine-tuning requires specific dated
@@ -1285,6 +1377,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[allow(deprecated)]
     fn test_chat_model_as_str() {
         assert_eq!(ChatModel::Gpt4oMini.as_str(), "gpt-4o-mini");
         assert_eq!(ChatModel::O3Mini.as_str(), "o3-mini");
@@ -1299,6 +1392,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_chat_model_is_reasoning() {
         // O-series reasoning models
         assert!(ChatModel::O1.is_reasoning_model());
@@ -1319,6 +1413,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_chat_model_from_str() {
         assert_eq!(ChatModel::from("gpt-4o-mini"), ChatModel::Gpt4oMini);
         assert_eq!(ChatModel::from("o3-mini"), ChatModel::O3Mini);
@@ -1401,6 +1496,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_parameter_support_reasoning_model() {
         let model = ChatModel::O3Mini;
         let support = model.parameter_support();
@@ -1433,6 +1529,7 @@ mod tests {
     // =============================================================================
 
     #[test]
+    #[allow(deprecated)]
     fn test_all_o_series_models_are_reasoning() {
         // All defined o-series models should be detected as reasoning models
         let o_series = vec![ChatModel::O1, ChatModel::O1Pro, ChatModel::O3, ChatModel::O3Mini, ChatModel::O4Mini];
@@ -1443,6 +1540,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_all_gpt5_models_are_reasoning() {
         // All GPT-5 series models should be detected as reasoning models,
         // except the `*-chat-latest` aliases (covered separately by
@@ -1456,6 +1554,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_all_standard_models_are_not_reasoning() {
         // Standard models should NOT be detected as reasoning models
         let standard_models = vec![
@@ -1541,6 +1640,7 @@ mod tests {
     // =============================================================================
 
     #[test]
+    #[allow(deprecated)]
     fn test_parameter_support_all_o_series() {
         let o_series = vec![ChatModel::O1, ChatModel::O1Pro, ChatModel::O3, ChatModel::O3Mini, ChatModel::O4Mini];
 
@@ -1570,6 +1670,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_parameter_support_all_gpt5_series() {
         // The `*-chat-latest` aliases are excluded: they are non-reasoning
         // models and accept the full standard parameter set.
@@ -1585,6 +1686,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_parameter_support_all_standard_gpt4_series() {
         let gpt4_series = vec![
             ChatModel::Gpt4oMini,
@@ -1642,6 +1744,7 @@ mod tests {
     // =============================================================================
 
     #[test]
+    #[allow(deprecated)]
     fn test_all_gpt5_model_string_roundtrip() {
         let gpt5_models = vec![
             ("gpt-5.2", ChatModel::Gpt5_2),
@@ -1670,6 +1773,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_all_o_series_model_string_roundtrip() {
         let o_series_models = vec![
             ("o1", ChatModel::O1),
@@ -1775,10 +1879,34 @@ mod tests {
     // (https://developers.openai.com/api/docs/models), November 2026.
     // ========================================================================
 
-    /// Every model ID added for the GPT-5.3 through GPT-6.2 generations, paired
-    /// with the exact string the API expects.
+    #[test]
+    fn test_chat_and_fine_tuning_defaults() {
+        assert_eq!(ChatModel::default(), ChatModel::Gpt6Luna);
+        assert_eq!(FineTuningModel::default(), FineTuningModel::Gpt4oMini_2024_07_18);
+    }
+
+    #[test]
+    fn test_custom_gpt6_reasoning_detection() {
+        assert!(ChatModel::custom("gpt-6.9-test").is_reasoning_model());
+        assert!(!ChatModel::custom("gpt-6-chat-latest").is_reasoning_model());
+        assert!(!ChatModel::custom("gpt-6-search-test").is_reasoning_model());
+    }
+
+    #[test]
+    fn test_gpt6_models_that_reject_n() {
+        for id in ["gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol"] {
+            assert!(!ChatModel::from(id).parameter_support().n_multiple, "{id}");
+            assert!(!ChatModel::custom(id).parameter_support().n_multiple, "{id}");
+        }
+        assert!(ChatModel::Gpt6Luna.parameter_support().n_multiple);
+        assert!(ChatModel::Gpt5_6Sol.parameter_support().n_multiple);
+    }
+
+    /// Model IDs paired with the exact strings the API expects.
+    #[allow(deprecated)]
     fn new_chat_models() -> Vec<(ChatModel, &'static str)> {
         vec![
+            (ChatModel::Gpt6_3Astra, "gpt-6.3-astra"),
             // GPT-6.2 series has no `gpt-6.2` alias.
             (ChatModel::Gpt6_2Astra, "gpt-6.2-astra"),
             (ChatModel::Gpt6_2Sol, "gpt-6.2-sol"),
@@ -1847,8 +1975,10 @@ mod tests {
     /// Every GPT-5.4/5.5/5.6, GPT-6, and Codex model documents "reasoning token
     /// support", so they carry the reasoning-model parameter restrictions.
     #[test]
+    #[allow(deprecated)]
     fn test_new_models_are_reasoning_models() {
         let reasoning = vec![
+            ChatModel::Gpt6_3Astra,
             ChatModel::Gpt6_2Astra,
             ChatModel::Gpt6_2Sol,
             ChatModel::Gpt6_1Terra,
@@ -1883,6 +2013,7 @@ mod tests {
     /// snapshots used in ChatGPT. The API reference lists no reasoning token
     /// support for them, so they accept the full standard parameter set.
     #[test]
+    #[allow(deprecated)]
     fn test_chat_latest_models_are_not_reasoning_models() {
         let chat_latest = vec![ChatModel::ChatLatest, ChatModel::Gpt5_3ChatLatest, ChatModel::Gpt5_2ChatLatest, ChatModel::Gpt5_1ChatLatest];
 
@@ -1933,12 +2064,9 @@ mod tests {
         }
     }
 
-    /// `RealtimeClient::new()` picks up `RealtimeModel::default()`, so the
-    /// default must not drift when new models are added - that would silently
-    /// change which model existing callers connect to.
     #[test]
-    fn test_realtime_model_default_is_unchanged() {
-        assert_eq!(RealtimeModel::default(), RealtimeModel::GptRealtime_2025_08_28);
+    fn test_realtime_model_default() {
+        assert_eq!(RealtimeModel::default(), RealtimeModel::GptRealtime2_1);
     }
 
     #[test]
@@ -1958,6 +2086,7 @@ mod tests {
     // reject the whole sampling parameter set but expose no `reasoning` param.
     // ========================================================================
 
+    #[allow(deprecated)]
     fn previously_missing_chat_models() -> Vec<(ChatModel, &'static str)> {
         vec![
             (ChatModel::Gpt5, "gpt-5"),
@@ -2001,6 +2130,7 @@ mod tests {
     /// `gpt-5`, `gpt-5-pro` and `o3-pro` reject `temperature`, so they carry
     /// the reasoning restrictions.
     #[test]
+    #[allow(deprecated)]
     fn test_gpt5_base_and_pro_models_are_reasoning() {
         for model in [ChatModel::Gpt5, ChatModel::Gpt5Pro, ChatModel::O3Pro] {
             assert!(model.is_reasoning_model(), "Expected {} to be a reasoning model", model.as_str());
@@ -2010,6 +2140,7 @@ mod tests {
 
     /// The audio chat models accept the standard sampling parameters.
     #[test]
+    #[allow(deprecated)]
     fn test_audio_chat_models_are_standard() {
         for model in [ChatModel::GptAudio, ChatModel::GptAudio1_5, ChatModel::GptAudioMini, ChatModel::Gpt3_5Turbo16k] {
             assert!(!model.is_reasoning_model(), "Expected {} to NOT be a reasoning model", model.as_str());
@@ -2022,6 +2153,7 @@ mod tests {
     /// Search models reject temperature/top_p/n/logprobs/penalties, but they
     /// are NOT reasoning models - they expose no `reasoning` parameter.
     #[test]
+    #[allow(deprecated)]
     fn test_search_models_reject_sampling_but_have_no_reasoning() {
         let search_models = [ChatModel::Gpt5SearchApi, ChatModel::Gpt4oSearchPreview, ChatModel::Gpt4oMiniSearchPreview];
 
@@ -2042,6 +2174,7 @@ mod tests {
 
     /// Non-search models must not be caught by the search classification.
     #[test]
+    #[allow(deprecated)]
     fn test_non_search_models_are_not_search_models() {
         for model in [ChatModel::Gpt5_6Sol, ChatModel::Gpt4oMini, ChatModel::O3Mini, ChatModel::Gpt5_2ChatLatest] {
             assert!(!model.is_search_model(), "Expected {} to NOT be a search model", model.as_str());

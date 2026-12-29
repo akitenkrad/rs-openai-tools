@@ -1,6 +1,6 @@
 //! Integration tests for model-specific functionality
 //!
-//! Tests GPT-5 series and GPT-4 series models with Chat and Responses APIs.
+//! Tests GPT-6, GPT-5, and GPT-4o models with Chat and Responses APIs.
 //! These tests require a valid OPENAI_API_KEY environment variable.
 //! Run with: cargo test --test models_by_version_integration
 
@@ -24,7 +24,7 @@ async fn test_chat_with_model(model_id: &str) -> Result<(), String> {
     let mut chat = ChatCompletion::new();
     let messages = vec![Message::from_string(Role::User, "Say 'Hello' in one word.")];
 
-    chat.model_id(model_id).messages(messages).temperature(1.0).safety_identifier("a5c75abeef286919b4bf3ae40bc74c2d9ba03ac1bde3759e470e0f2b7056a5a1");
+    chat.model_id(model_id).messages(messages).safety_identifier("a5c75abeef286919b4bf3ae40bc74c2d9ba03ac1bde3759e470e0f2b7056a5a1");
 
     let mut counter = 3;
     loop {
@@ -78,27 +78,34 @@ async fn test_responses_with_model(model_id: &str) -> Result<(), String> {
 }
 
 // =============================================================================
-// GPT-5 Series Tests - Chat API
+// GPT-6 and GPT-5.2 Tests - Chat API
 // =============================================================================
 
 #[tokio::test]
-async fn test_chat_gpt5() {
+async fn test_chat_gpt6_3_astra() {
     init_tracing();
-    let result = test_chat_with_model("gpt-5-2025-08-07").await;
+    let result = test_chat_with_model("gpt-6.3-astra").await;
     assert!(result.is_ok(), "{}", result.unwrap_err());
 }
 
 #[tokio::test]
-async fn test_chat_gpt5_mini() {
+async fn test_chat_gpt6_2_sol() {
     init_tracing();
-    let result = test_chat_with_model("gpt-5-mini-2025-08-07").await;
+    let result = test_chat_with_model("gpt-6.2-sol").await;
     assert!(result.is_ok(), "{}", result.unwrap_err());
 }
 
 #[tokio::test]
-async fn test_chat_gpt5_nano() {
+async fn test_chat_gpt6_1_terra() {
     init_tracing();
-    let result = test_chat_with_model("gpt-5-nano-2025-08-07").await;
+    let result = test_chat_with_model("gpt-6.1-terra").await;
+    assert!(result.is_ok(), "{}", result.unwrap_err());
+}
+
+#[tokio::test]
+async fn test_chat_gpt6_luna() {
+    init_tracing();
+    let result = test_chat_with_model("gpt-6-luna").await;
     assert!(result.is_ok(), "{}", result.unwrap_err());
 }
 
@@ -119,27 +126,34 @@ async fn test_chat_gpt52_pro() {
 }
 
 // =============================================================================
-// GPT-5 Series Tests - Responses API
+// GPT-6 and GPT-5.2 Tests - Responses API
 // =============================================================================
 
 #[tokio::test]
-async fn test_responses_gpt5() {
+async fn test_responses_gpt6_3_astra() {
     init_tracing();
-    let result = test_responses_with_model("gpt-5-2025-08-07").await;
+    let result = test_responses_with_model("gpt-6.3-astra").await;
     assert!(result.is_ok(), "{}", result.unwrap_err());
 }
 
 #[tokio::test]
-async fn test_responses_gpt5_mini() {
+async fn test_responses_gpt6_2_sol() {
     init_tracing();
-    let result = test_responses_with_model("gpt-5-mini-2025-08-07").await;
+    let result = test_responses_with_model("gpt-6.2-sol").await;
     assert!(result.is_ok(), "{}", result.unwrap_err());
 }
 
 #[tokio::test]
-async fn test_responses_gpt5_nano() {
+async fn test_responses_gpt6_1_terra() {
     init_tracing();
-    let result = test_responses_with_model("gpt-5-nano-2025-08-07").await;
+    let result = test_responses_with_model("gpt-6.1-terra").await;
+    assert!(result.is_ok(), "{}", result.unwrap_err());
+}
+
+#[tokio::test]
+async fn test_responses_gpt6_luna() {
+    init_tracing();
+    let result = test_responses_with_model("gpt-6-luna").await;
     assert!(result.is_ok(), "{}", result.unwrap_err());
 }
 
@@ -158,20 +172,20 @@ async fn test_responses_gpt52_pro() {
 }
 
 // =============================================================================
-// GPT-4 Series Tests - Chat API
+// GPT-5.6 and GPT-4o Tests - Chat API
 // =============================================================================
 
 #[tokio::test]
-async fn test_chat_gpt4() {
+async fn test_chat_gpt5_6_sol() {
     init_tracing();
-    let result = test_chat_with_model("gpt-4").await;
+    let result = test_chat_with_model("gpt-5.6-sol").await;
     assert!(result.is_ok(), "{}", result.unwrap_err());
 }
 
 #[tokio::test]
-async fn test_chat_gpt4_turbo() {
+async fn test_chat_gpt5_6_alias() {
     init_tracing();
-    let result = test_chat_with_model("gpt-4-turbo").await;
+    let result = test_chat_with_model("gpt-5.6").await;
     assert!(result.is_ok(), "{}", result.unwrap_err());
 }
 
@@ -190,20 +204,20 @@ async fn test_chat_gpt4o_mini() {
 }
 
 // =============================================================================
-// GPT-4 Series Tests - Responses API
+// GPT-5.6 and GPT-4o Tests - Responses API
 // =============================================================================
 
 #[tokio::test]
-async fn test_responses_gpt4() {
+async fn test_responses_gpt5_6_sol() {
     init_tracing();
-    let result = test_responses_with_model("gpt-4").await;
+    let result = test_responses_with_model("gpt-5.6-sol").await;
     assert!(result.is_ok(), "{}", result.unwrap_err());
 }
 
 #[tokio::test]
-async fn test_responses_gpt4_turbo() {
+async fn test_responses_gpt5_6_alias() {
     init_tracing();
-    let result = test_responses_with_model("gpt-4-turbo").await;
+    let result = test_responses_with_model("gpt-5.6").await;
     assert!(result.is_ok(), "{}", result.unwrap_err());
 }
 

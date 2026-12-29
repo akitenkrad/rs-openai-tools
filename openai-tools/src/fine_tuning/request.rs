@@ -172,6 +172,7 @@ impl CreateFineTuningJobRequest {
 ///     Ok(())
 /// }
 /// ```
+#[deprecated(since = "4.0.0", note = "The self-serve fine-tuning API was shut down on api.openai.com on 2026-12-15")]
 pub struct FineTuning {
     /// Authentication provider (OpenAI or Azure)
     auth: AuthProvider,
@@ -179,6 +180,7 @@ pub struct FineTuning {
     timeout: Option<Duration>,
 }
 
+#[allow(deprecated)]
 impl FineTuning {
     /// Creates a new FineTuning client for OpenAI API.
     ///

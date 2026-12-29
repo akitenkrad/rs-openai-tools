@@ -26,7 +26,7 @@
 //!     
 //!     // Configure basic parameters
 //!     responses
-//!         .model_id("gpt-5-mini")
+//!         .model_id("gpt-6.1-terra")
 //!         .instructions("You are a helpful assistant.");
 //!     
 //!     // Simple text input
@@ -54,7 +54,7 @@
 //!     let mut responses = Responses::new();
 //!     
 //!     responses
-//!         .model_id("gpt-5-mini")
+//!         .model_id("gpt-6.1-terra")
 //!         .instructions("You are a knowledgeable assistant.");
 //!     
 //!     // Create a conversation with multiple messages
@@ -84,7 +84,7 @@
 //!     let mut responses = Responses::new();
 //!     
 //!     responses
-//!         .model_id("gpt-5-mini")
+//!         .model_id("gpt-6.1-terra")
 //!         .instructions("You are an image analysis assistant.");
 //!     
 //!     // Create a message with both text and image content
@@ -125,7 +125,7 @@
 //! async fn main() -> Result<(), Box<dyn std::error::Error>> {
 //!     let mut responses = Responses::new();
 //!     
-//!     responses.model_id("gpt-5-mini");
+//!     responses.model_id("gpt-6.1-terra");
 //!     
 //!     let messages = vec![
 //!         Message::from_string(Role::User,
@@ -166,7 +166,7 @@
 //!     let mut responses = Responses::new();
 //!     
 //!     responses
-//!         .model_id("gpt-5-mini")
+//!         .model_id("gpt-6.1-terra")
 //!         .instructions("You are a helpful calculator assistant.");
 //!     
 //!     // Define a calculator tool
@@ -234,7 +234,7 @@
 //! async fn main() {
 //!     let mut responses = Responses::new();
 //!     
-//!     match responses.model_id("gpt-5-mini").complete().await {
+//!     match responses.model_id("gpt-6.1-terra").complete().await {
 //!         Ok(response) => {
 //!             println!("Success: {}", response.output_text().unwrap());
 //!         }
@@ -265,6 +265,28 @@ mod tests {
         tool::Tool,
     };
     use crate::responses::request::{Include, ReasoningEffort, ReasoningSummary, Responses, TextConfig, TextVerbosity, Truncation};
+
+    #[test]
+    fn test_sampling_filter_does_not_depend_on_setter_order() {
+        let mut responses = Responses::new(); // defaults to a reasoning model
+        responses.temperature(0.5).top_p(0.5).top_logprobs(2);
+        let body = responses.effective_request_body();
+        assert_eq!((body.temperature, body.top_p, body.top_logprobs), (None, None, None));
+
+        responses.model(ChatModel::Gpt4o);
+        let body = responses.effective_request_body();
+        assert_eq!((body.temperature, body.top_p, body.top_logprobs), (Some(0.5), Some(0.5), Some(2)));
+
+        responses.model(ChatModel::Gpt5SearchApi);
+        let body = responses.effective_request_body();
+        assert_eq!((body.temperature, body.top_p, body.top_logprobs), (None, None, None));
+    }
+
+    #[test]
+    fn test_responses_default_model() {
+        let responses = Responses::with_url("https://example.com/v1", "test-key");
+        assert_eq!(responses.request_body.model, ChatModel::Gpt6Luna);
+    }
 
     #[test]
     fn test_responses_builder_model() {
@@ -467,9 +489,10 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_reasoning_model_detection_o1() {
         // Test that o1 models are detected as reasoning models
-        // and non-default temperature is ignored at setter time
+        // and non-default temperature is omitted at send time
         let mut responses = Responses::new();
         responses.model(ChatModel::O1);
         responses.str_message("Test");
@@ -477,14 +500,15 @@ mod tests {
 
         // Validation now happens at setter time for reasoning models
         // Non-default temperature (0.5) should be ignored
-        assert_eq!(responses.request_body.temperature, None);
+        assert_eq!(responses.effective_request_body().temperature, None);
         assert_eq!(responses.request_body.model, ChatModel::O1);
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_reasoning_model_detection_o3() {
         // Test that o3 models are detected as reasoning models
-        // and non-default temperature is ignored at setter time
+        // and non-default temperature is omitted at send time
         let mut responses = Responses::new();
         responses.model(ChatModel::O3Mini);
         responses.str_message("Test");
@@ -492,7 +516,7 @@ mod tests {
 
         // Validation now happens at setter time for reasoning models
         // Non-default temperature (0.3) should be ignored
-        assert_eq!(responses.request_body.temperature, None);
+        assert_eq!(responses.effective_request_body().temperature, None);
         assert_eq!(responses.request_body.model, ChatModel::O3Mini);
     }
 
@@ -509,6 +533,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_reasoning_model_with_default_temperature() {
         // Test that default temperature (1.0) is allowed for reasoning models
         let mut responses = Responses::new();
@@ -797,6 +822,7 @@ mod tests {
     // =============================================================================
 
     #[test]
+    #[allow(deprecated)]
     fn test_o1_ignores_non_default_top_p() {
         let mut responses = Responses::new();
         responses.model(ChatModel::O1);
@@ -804,17 +830,18 @@ mod tests {
         responses.top_p(0.9); // Should be ignored
 
         // Non-default top_p should be ignored for reasoning models
-        assert_eq!(responses.request_body.top_p, None);
+        assert_eq!(responses.effective_request_body().top_p, None);
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_o3_mini_ignores_non_default_top_p() {
         let mut responses = Responses::new();
         responses.model(ChatModel::O3Mini);
         responses.str_message("Test");
         responses.top_p(0.5); // Should be ignored
 
-        assert_eq!(responses.request_body.top_p, None);
+        assert_eq!(responses.effective_request_body().top_p, None);
     }
 
     #[test]
@@ -824,7 +851,7 @@ mod tests {
         responses.str_message("Test");
         responses.top_p(0.8); // Should be ignored
 
-        assert_eq!(responses.request_body.top_p, None);
+        assert_eq!(responses.effective_request_body().top_p, None);
     }
 
     #[test]
@@ -834,10 +861,11 @@ mod tests {
         responses.str_message("Test");
         responses.temperature(0.5); // Should be ignored
 
-        assert_eq!(responses.request_body.temperature, None);
+        assert_eq!(responses.effective_request_body().temperature, None);
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_reasoning_model_accepts_default_top_p() {
         let mut responses = Responses::new();
         responses.model(ChatModel::O1);
@@ -892,6 +920,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_o_series_ignores_multiple_restricted_parameters() {
         let mut responses = Responses::new();
         responses.model(ChatModel::O4Mini);
@@ -902,8 +931,8 @@ mod tests {
         responses.top_p(0.9);
 
         // Both should be ignored
-        assert_eq!(responses.request_body.temperature, None);
-        assert_eq!(responses.request_body.top_p, None);
+        assert_eq!(responses.effective_request_body().temperature, None);
+        assert_eq!(responses.effective_request_body().top_p, None);
     }
 
     #[test]
@@ -917,8 +946,8 @@ mod tests {
         responses.top_p(0.8);
 
         // Both should be ignored
-        assert_eq!(responses.request_body.temperature, None);
-        assert_eq!(responses.request_body.top_p, None);
+        assert_eq!(responses.effective_request_body().temperature, None);
+        assert_eq!(responses.effective_request_body().top_p, None);
     }
 
     #[test]
@@ -931,8 +960,8 @@ mod tests {
         responses.top_p(0.9);
 
         // Custom GPT-5 models should also ignore restricted parameters
-        assert_eq!(responses.request_body.temperature, None);
-        assert_eq!(responses.request_body.top_p, None);
+        assert_eq!(responses.effective_request_body().temperature, None);
+        assert_eq!(responses.effective_request_body().top_p, None);
     }
 
     #[test]
@@ -944,8 +973,8 @@ mod tests {
         responses.temperature(0.5);
         responses.top_p(0.8);
 
-        assert_eq!(responses.request_body.temperature, None);
-        assert_eq!(responses.request_body.top_p, None);
+        assert_eq!(responses.effective_request_body().temperature, None);
+        assert_eq!(responses.effective_request_body().top_p, None);
     }
 
     #[test]
@@ -967,6 +996,7 @@ mod tests {
     // =============================================================================
 
     #[test]
+    #[allow(deprecated)]
     fn test_o1_accepts_reasoning_parameter() {
         let mut responses = Responses::new();
         responses.model(ChatModel::O1);
@@ -1030,13 +1060,14 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_o1_ignores_top_logprobs() {
         let mut responses = Responses::new();
         responses.model(ChatModel::O1);
         responses.str_message("Test");
         responses.top_logprobs(5); // Should be ignored
 
-        assert_eq!(responses.request_body.top_logprobs, None);
+        assert_eq!(responses.effective_request_body().top_logprobs, None);
     }
 
     #[test]
@@ -1046,7 +1077,7 @@ mod tests {
         responses.str_message("Test");
         responses.top_logprobs(3); // Should be ignored
 
-        assert_eq!(responses.request_body.top_logprobs, None);
+        assert_eq!(responses.effective_request_body().top_logprobs, None);
     }
 
     // =============================================================================
@@ -1054,6 +1085,7 @@ mod tests {
     // =============================================================================
 
     #[test]
+    #[allow(deprecated)]
     fn test_max_output_tokens_accepted_by_all_models() {
         // Standard model
         let mut responses_standard = Responses::new();
@@ -1075,6 +1107,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_store_accepted_by_all_models() {
         let models = vec![ChatModel::Gpt4oMini, ChatModel::O1, ChatModel::Gpt5_2];
 
@@ -1087,6 +1120,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_metadata_accepted_by_all_models() {
         let models = vec![ChatModel::Gpt4oMini, ChatModel::O3Mini, ChatModel::Gpt5_1];
 
@@ -1100,6 +1134,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn test_include_accepted_by_all_models() {
         let models = vec![ChatModel::Gpt4o, ChatModel::O1Pro, ChatModel::Gpt5_2Pro];
 

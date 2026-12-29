@@ -17,6 +17,7 @@
 //!
 //! ```rust,no_run
 //! use openai_tools::chat::request::ChatCompletion;
+//! use openai_tools::common::models::ChatModel;
 //! use openai_tools::common::message::Message;
 //! use openai_tools::common::role::Role;
 //!
@@ -26,9 +27,8 @@
 //!     let messages = vec![Message::from_string(Role::User, "Hello!")];
 //!     
 //!     let response = chat
-//!         .model_id("gpt-4o-mini")
+//!         .model(ChatModel::Gpt6Luna)
 //!         .messages(messages)
-//!         .temperature(1.0)
 //!         .chat()
 //!         .await?;
 //!         
@@ -41,6 +41,7 @@
 //!
 //! ```rust,no_run
 //! use openai_tools::chat::request::ChatCompletion;
+//! use openai_tools::common::models::ChatModel;
 //! use openai_tools::common::message::Message;
 //! use openai_tools::common::role::Role;
 //! use openai_tools::common::structured_output::Schema;
@@ -70,9 +71,8 @@
 //!     json_schema.add_property("temperature", "string", "Temperature information");
 //!     
 //!     let response = chat
-//!         .model_id("gpt-4o-mini")
+//!         .model(ChatModel::Gpt6Luna)
 //!         .messages(messages)
-//!         .temperature(0.7)
 //!         .json_schema(json_schema)
 //!         .chat()
 //!         .await?;
@@ -91,6 +91,7 @@
 //!
 //! ```rust,no_run
 //! use openai_tools::chat::request::ChatCompletion;
+//! use openai_tools::common::models::ChatModel;
 //! use openai_tools::common::message::Message;
 //! use openai_tools::common::role::Role;
 //! use openai_tools::common::tool::Tool;
@@ -117,9 +118,8 @@
 //!     );
 //!     
 //!     let response = chat
-//!         .model_id("gpt-4o-mini")
+//!         .model(ChatModel::Gpt6Luna)
 //!         .messages(messages)
-//!         .temperature(0.1)
 //!         .tools(vec![calculator_tool])
 //!         .chat()
 //!         .await?;

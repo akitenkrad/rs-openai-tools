@@ -8,16 +8,16 @@
 
 use openai_tools::images::request::{GenerateOptions, ImageModel, ImageQuality, ImageSize, ImageStyle, Images, ResponseFormat};
 
-/// Test basic image generation with GPT Image 1 Mini.
+/// Test basic image generation with GPT Image 2.6 Flare.
 ///
-/// OpenAI retired `dall-e-2`/`dall-e-3`, so these tests target the cheapest
-/// live model and use `low` quality to keep costs down.
+/// OpenAI retired `dall-e-2`/`dall-e-3`, so these tests target Flare
+/// with `low` quality to keep costs down.
 #[tokio::test]
-async fn test_generate_image_gpt_image_mini() {
+async fn test_generate_image_gpt_image_flare() {
     let images = Images::new().expect("Should create Images client");
 
     let options = GenerateOptions {
-        model: Some(ImageModel::GptImage1Mini),
+        model: Some(ImageModel::GptImage2_6Flare),
         size: Some(ImageSize::Size1024x1024),
         quality: Some(ImageQuality::Low),
         ..Default::default()
@@ -43,7 +43,7 @@ async fn test_generate_image_portrait_size() {
     let images = Images::new().expect("Should create Images client");
 
     let options = GenerateOptions {
-        model: Some(ImageModel::GptImage1Mini),
+        model: Some(ImageModel::GptImage2_6Flare),
         size: Some(ImageSize::Size1024x1536),
         quality: Some(ImageQuality::Low),
         ..Default::default()
@@ -62,7 +62,7 @@ async fn test_gpt_image_rejects_response_format() {
     let images = Images::new().expect("Should create Images client");
 
     let options = GenerateOptions {
-        model: Some(ImageModel::GptImage1Mini),
+        model: Some(ImageModel::GptImage2_6Flare),
         response_format: Some(ResponseFormat::B64Json),
         size: Some(ImageSize::Size1024x1024),
         quality: Some(ImageQuality::Low),
@@ -77,6 +77,7 @@ async fn test_gpt_image_rejects_response_format() {
 
 /// Test ImageModel enum functionality.
 #[test]
+#[allow(deprecated)]
 fn test_image_model_enum() {
     assert_eq!(ImageModel::DallE2.as_str(), "dall-e-2");
     assert_eq!(ImageModel::DallE3.as_str(), "dall-e-3");
@@ -84,7 +85,7 @@ fn test_image_model_enum() {
 
     assert_eq!(format!("{}", ImageModel::DallE3), "dall-e-3");
     // The default must name a model that still resolves on api.openai.com.
-    assert_eq!(ImageModel::default(), ImageModel::GptImage1);
+    assert_eq!(ImageModel::default(), ImageModel::GptImage2_6Sunburst);
 }
 
 /// Test ImageSize enum functionality.
