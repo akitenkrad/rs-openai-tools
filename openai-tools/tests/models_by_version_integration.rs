@@ -5,7 +5,7 @@
 //! Run with: cargo test --test models_by_version_integration
 
 use openai_tools::chat::request::ChatCompletion;
-use openai_tools::common::{errors::OpenAIToolError, message::Message, role::Role};
+use openai_tools::common::{errors::OpenAIToolError, message::Message, models::ChatModel, role::Role};
 use openai_tools::responses::request::Responses;
 use std::sync::Once;
 use tracing_subscriber::EnvFilter;
@@ -24,7 +24,7 @@ async fn test_chat_with_model(model_id: &str) -> Result<(), String> {
     let mut chat = ChatCompletion::new();
     let messages = vec![Message::from_string(Role::User, "Say 'Hello' in one word.")];
 
-    chat.model_id(model_id).messages(messages).safety_identifier("a5c75abeef286919b4bf3ae40bc74c2d9ba03ac1bde3759e470e0f2b7056a5a1");
+    chat.model(ChatModel::from(model_id)).messages(messages).safety_identifier("a5c75abeef286919b4bf3ae40bc74c2d9ba03ac1bde3759e470e0f2b7056a5a1");
 
     let mut counter = 3;
     loop {
@@ -54,7 +54,7 @@ async fn test_chat_with_model(model_id: &str) -> Result<(), String> {
 /// Helper function to run responses API test with retry logic
 async fn test_responses_with_model(model_id: &str) -> Result<(), String> {
     let mut responses = Responses::new();
-    responses.model_id(model_id);
+    responses.model(ChatModel::from(model_id));
     responses.str_message("Say 'Hello' in one word.");
     responses.safety_identifier("a5c75abeef286919b4bf3ae40bc74c2d9ba03ac1bde3759e470e0f2b7056a5a1");
 

@@ -50,7 +50,7 @@ async fn test_retrieve_multiple_models() {
     let model_ids = vec!["gpt-4o-mini", "text-embedding-3-small"];
 
     for model_id in model_ids {
-        let model = models.retrieve(model_id).await.expect(&format!("Should retrieve {}", model_id));
+        let model = models.retrieve(model_id).await.unwrap_or_else(|_| panic!("Should retrieve {}", model_id));
 
         assert_eq!(model.id, model_id);
         println!("Retrieved: {} (created: {})", model.id, model.created);

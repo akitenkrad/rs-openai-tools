@@ -34,7 +34,7 @@ async fn test_list_files_by_purpose() {
     let purposes = vec![FilePurpose::FineTune, FilePurpose::Batch, FilePurpose::Assistants];
 
     for purpose in purposes {
-        let response = files.list(Some(purpose)).await.expect(&format!("Should list files with purpose {:?}", purpose));
+        let response = files.list(Some(purpose)).await.unwrap_or_else(|_| panic!("Should list files with purpose {:?}", purpose));
 
         assert_eq!(response.object, "list");
         println!("Found {} files with purpose {:?}", response.data.len(), purpose);

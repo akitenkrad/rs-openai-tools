@@ -4,6 +4,7 @@
 //! Run with: cargo test --test chat_integration
 
 use openai_tools::chat::request::ChatCompletion;
+use openai_tools::common::models::ChatModel;
 use openai_tools::common::{
     errors::OpenAIToolError, message::Message, parameters::ParameterProperty, role::Role, structured_output::Schema, tool::Tool,
 };
@@ -26,7 +27,7 @@ async fn test_chat_completion() {
     let mut chat = ChatCompletion::new();
     let messages = vec![Message::from_string(Role::User, "Hi there!")];
 
-    chat.model_id("gpt-4o-mini")
+    chat.model(ChatModel::from("gpt-4o-mini"))
         .messages(messages)
         .temperature(1.0)
         .safety_identifier("a5c75abeef286919b4bf3ae40bc74c2d9ba03ac1bde3759e470e0f2b7056a5a1");
@@ -36,7 +37,6 @@ async fn test_chat_completion() {
         match chat.chat().await {
             Ok(response) => {
                 tracing::info!("{:?}", &response.choices[0].message.content.clone().expect("Response content should not be empty"));
-                assert!(true);
                 break;
             }
             Err(e) => match e {
@@ -44,13 +44,13 @@ async fn test_chat_completion() {
                     tracing::warn!("Request error: {} (retrying... {})", e, counter);
                     counter -= 1;
                     if counter == 0 {
-                        assert!(false, "Chat completion failed (retry limit reached)");
+                        panic!("Chat completion failed (retry limit reached)");
                     }
                     continue;
                 }
                 _ => {
                     tracing::error!("Error: {}", e);
-                    assert!(false, "Chat completion failed");
+                    panic!("Chat completion failed");
                 }
             },
         };
@@ -63,7 +63,7 @@ async fn test_chat_completion_japanese() {
     let mut chat = ChatCompletion::new();
     let messages = vec![Message::from_string(Role::User, "トンネルを抜けると？")];
 
-    chat.model_id("gpt-4o-mini")
+    chat.model(ChatModel::from("gpt-4o-mini"))
         .messages(messages)
         .temperature(1.5)
         .safety_identifier("a5c75abeef286919b4bf3ae40bc74c2d9ba03ac1bde3759e470e0f2b7056a5a1");
@@ -72,8 +72,7 @@ async fn test_chat_completion_japanese() {
     loop {
         match chat.chat().await {
             Ok(response) => {
-                println!("{:?}", &response.choices[0].message.content.clone().expect("Response content should not be empty"));
-                assert!(true);
+                println!("{:?}", response.choices[0].message.content.clone().expect("Response content should not be empty"));
                 break;
             }
             Err(e) => match e {
@@ -81,13 +80,13 @@ async fn test_chat_completion_japanese() {
                     tracing::warn!("Request error: {} (retrying... {})", e, counter);
                     counter -= 1;
                     if counter == 0 {
-                        assert!(false, "Chat completion failed (retry limit reached)");
+                        panic!("Chat completion failed (retry limit reached)");
                     }
                     continue;
                 }
                 _ => {
                     tracing::error!("Error: {}", e);
-                    assert!(false, "Chat completion failed");
+                    panic!("Chat completion failed");
                 }
             },
         };
@@ -118,7 +117,7 @@ async fn test_chat_completion_with_json_schema() {
     json_schema.add_property("weather", "string", "The weather for the location and date.");
     json_schema.add_property("error", "string", "Error message. If there is no error, leave this field empty.");
     openai
-        .model_id("gpt-4o-mini")
+        .model(ChatModel::from("gpt-4o-mini"))
         .messages(messages)
         .temperature(1.0)
         .json_schema(json_schema)
@@ -140,11 +139,10 @@ async fn test_chat_completion_with_json_schema() {
                 ) {
                     Ok(weather) => {
                         println!("{:#?}", weather);
-                        assert!(true);
                     }
                     Err(e) => {
                         println!("{:#?}", e);
-                        assert!(false);
+                        panic!("Response content could not be parsed");
                     }
                 }
                 break;
@@ -154,13 +152,13 @@ async fn test_chat_completion_with_json_schema() {
                     tracing::warn!("Request error: {} (retrying... {})", e, counter);
                     counter -= 1;
                     if counter == 0 {
-                        assert!(false, "Chat completion failed (retry limit reached)");
+                        panic!("Chat completion failed (retry limit reached)");
                     }
                     continue;
                 }
                 _ => {
                     tracing::error!("Error: {}", e);
-                    assert!(false, "Chat completion failed");
+                    panic!("Chat completion failed");
                 }
             },
         };
@@ -206,7 +204,7 @@ async fn test_summarize() {
     json_schema.add_property("future_works", "string", "未解決の課題および将来の研究の方向性について記述．");
 
     openai
-        .model_id("gpt-6.1-terra")
+        .model(ChatModel::from("gpt-6.1-terra"))
         .messages(messages)
         .json_schema(json_schema)
         .safety_identifier("a5c75abeef286919b4bf3ae40bc74c2d9ba03ac1bde3759e470e0f2b7056a5a1");
@@ -234,11 +232,10 @@ async fn test_summarize() {
                         tracing::info!("Summary.experiment_results: {}", summary.experiment_results);
                         tracing::info!("Summary.comparison_with_related_works: {}", summary.comparison_with_related_works);
                         tracing::info!("Summary.future_works: {}", summary.future_works);
-                        assert!(true);
                     }
                     Err(e) => {
                         tracing::error!("Error: {}", e);
-                        assert!(false);
+                        panic!("Response content could not be parsed");
                     }
                 }
                 break;
@@ -248,13 +245,13 @@ async fn test_summarize() {
                     tracing::warn!("Request error: {} (retrying... {})", e, counter);
                     counter -= 1;
                     if counter == 0 {
-                        assert!(false, "Chat completion failed (retry limit reached)");
+                        panic!("Chat completion failed (retry limit reached)");
                     }
                     continue;
                 }
                 _ => {
                     tracing::error!("Error: {}", e);
-                    assert!(false, "Chat completion failed");
+                    panic!("Chat completion failed");
                 }
             },
         };
@@ -279,7 +276,7 @@ async fn test_chat_completion_with_function_calling() {
         false, // strict mode
     );
 
-    chat.model_id("gpt-6-luna")
+    chat.model(ChatModel::from("gpt-6-luna"))
         .messages(messages)
         .temperature(0.1)
         .tools(vec![calculator_tool])
@@ -307,15 +304,14 @@ async fn test_chat_completion_with_function_calling() {
 
                         // Parse the arguments to verify they contain the expected operation
                         let args = tool_call.function.arguments_as_map().unwrap();
-                        assert!(args.get("operation").is_some());
-                        assert!(args.get("a").is_some());
-                        assert!(args.get("b").is_some());
+                        assert!(args.contains_key("operation"));
+                        assert!(args.contains_key("a"));
+                        assert!(args.contains_key("b"));
 
                         tracing::info!("Function call validation passed");
 
                         chat.add_message(Message::from_tool_call_response("42", &tool_call.id));
                     }
-                    assert!(true);
                 } else {
                     // If no tool calls, check if the content mentions function calling
                     tracing::info!(
@@ -330,7 +326,7 @@ async fn test_chat_completion_with_function_calling() {
                     );
                     // This might happen if the model decides not to use the tool
                     // We'll still consider this a valid response for testing purposes
-                    assert!(false, "Expected tool calls but none found in response");
+                    panic!("Expected tool calls but none found in response");
                 }
                 break;
             }
@@ -339,13 +335,13 @@ async fn test_chat_completion_with_function_calling() {
                     tracing::warn!("Request error: {} (retrying... {})", e, counter);
                     counter -= 1;
                     if counter == 0 {
-                        assert!(false, "Function calling test failed (retry limit reached)");
+                        panic!("Function calling test failed (retry limit reached)");
                     }
                     continue;
                 }
                 _ => {
                     tracing::error!("Error: {}", e);
-                    assert!(false, "Function calling test failed");
+                    panic!("Function calling test failed");
                 }
             },
         };
@@ -354,7 +350,7 @@ async fn test_chat_completion_with_function_calling() {
     // Second call to ensure the tool is still available
     let messages = chat.get_message_history();
     let mut chat = ChatCompletion::new();
-    chat.model_id("gpt-4o-mini")
+    chat.model(ChatModel::from("gpt-4o-mini"))
         .messages(messages)
         .temperature(1.0)
         .safety_identifier("a5c75abeef286919b4bf3ae40bc74c2d9ba03ac1bde3759e470e0f2b7056a5a1");
@@ -382,13 +378,13 @@ async fn test_chat_completion_with_function_calling() {
                     tracing::warn!("Request error: {} (retrying... {})", e, counter);
                     counter -= 1;
                     if counter == 0 {
-                        assert!(false, "Function calling test failed (retry limit reached)");
+                        panic!("Function calling test failed (retry limit reached)");
                     }
                     continue;
                 }
                 _ => {
                     tracing::error!("Error: {}", e);
-                    assert!(false, "Function calling test failed");
+                    panic!("Function calling test failed");
                 }
             },
         };

@@ -41,7 +41,7 @@ async fn test_text_to_speech_voices() {
     for voice in voices {
         let options = TtsOptions { voice, ..Default::default() };
 
-        let bytes = audio.text_to_speech("Test", options).await.expect(&format!("Should generate speech with {:?} voice", voice));
+        let bytes = audio.text_to_speech("Test", options).await.unwrap_or_else(|_| panic!("Should generate speech with {:?} voice", voice));
 
         assert!(!bytes.is_empty(), "{:?} voice should produce audio", voice);
         println!("{:?} voice: {} bytes", voice, bytes.len());
@@ -75,7 +75,7 @@ async fn test_text_to_speech_formats() {
     for (format, expected_header) in formats {
         let options = TtsOptions { response_format: format, ..Default::default() };
 
-        let bytes = audio.text_to_speech("A", options).await.expect(&format!("Should generate {:?} audio", format));
+        let bytes = audio.text_to_speech("A", options).await.unwrap_or_else(|_| panic!("Should generate {:?} audio", format));
 
         assert!(!bytes.is_empty(), "{:?} format should produce audio", format);
 

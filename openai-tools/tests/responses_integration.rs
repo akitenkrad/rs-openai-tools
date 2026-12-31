@@ -28,8 +28,9 @@ fn init_tracing() {
 #[tokio::test]
 async fn test_init_with_endpoint() {
     init_tracing();
+    #[allow(deprecated)] // covers the legacy constructor on purpose
     let mut responses = Responses::from_endpoint("https://api.openai.com/v1/responses");
-    responses.model_id("gpt-4o-mini");
+    responses.model(ChatModel::from("gpt-4o-mini"));
     responses.instructions("test instructions");
     responses.str_message("Hello world!");
     responses.safety_identifier("a5c75abeef286919b4bf3ae40bc74c2d9ba03ac1bde3759e470e0f2b7056a5a1");
@@ -46,14 +47,14 @@ async fn test_init_with_endpoint() {
                 // Find the message output in the response
                 let message_output = res.output_text().unwrap();
                 tracing::info!("Message output: {}", message_output);
-                assert!(message_output.len() > 0);
+                assert!(!message_output.is_empty());
                 break;
             }
             Err(e) => {
                 tracing::error!("Error: {} (retrying... {})", e, counter);
                 counter -= 1;
                 if counter == 0 {
-                    assert!(false, "Failed to complete responses after 3 attempts");
+                    panic!("Failed to complete responses after 3 attempts");
                 }
             }
         }
@@ -64,7 +65,7 @@ async fn test_init_with_endpoint() {
 async fn test_responses_with_plain_text() {
     init_tracing();
     let mut responses = Responses::new();
-    responses.model_id("gpt-4o-mini");
+    responses.model(ChatModel::from("gpt-4o-mini"));
     responses.instructions("test instructions");
     responses.str_message("Hello world!");
     responses.safety_identifier("a5c75abeef286919b4bf3ae40bc74c2d9ba03ac1bde3759e470e0f2b7056a5a1");
@@ -81,14 +82,14 @@ async fn test_responses_with_plain_text() {
                 // Find the message output in the response
                 let message_output = res.output_text().unwrap();
                 tracing::info!("Message output: {}", message_output);
-                assert!(message_output.len() > 0);
+                assert!(!message_output.is_empty());
                 break;
             }
             Err(e) => {
                 tracing::error!("Error: {} (retrying... {})", e, counter);
                 counter -= 1;
                 if counter == 0 {
-                    assert!(false, "Failed to complete responses after 3 attempts");
+                    panic!("Failed to complete responses after 3 attempts");
                 }
             }
         }
@@ -99,7 +100,7 @@ async fn test_responses_with_plain_text() {
 async fn test_responses_with_messages() {
     init_tracing();
     let mut responses = Responses::new();
-    responses.model_id("gpt-4o-mini");
+    responses.model(ChatModel::from("gpt-4o-mini"));
     responses.instructions("test instructions");
     let messages = vec![Message::from_string(Role::User, "Hello world!")];
     responses.messages(messages);
@@ -117,14 +118,14 @@ async fn test_responses_with_messages() {
                 // Find the message output in the response
                 let message_output = res.output_text().unwrap();
                 tracing::info!("Message output: {}", message_output);
-                assert!(message_output.len() > 0);
+                assert!(!message_output.is_empty());
                 break;
             }
             Err(e) => {
                 tracing::error!("Error: {} (retrying... {})", e, counter);
                 counter -= 1;
                 if counter == 0 {
-                    assert!(false, "Failed to complete responses after 3 attempts");
+                    panic!("Failed to complete responses after 3 attempts");
                 }
             }
         }
@@ -137,7 +138,7 @@ async fn test_responses_with_multi_turn_conversations() {
 
     // First interaction
     let mut responses = Responses::new();
-    responses.model_id("gpt-4o-mini");
+    responses.model(ChatModel::from("gpt-4o-mini"));
     let messages = vec![Message::from_string(Role::User, "Hello!")];
     responses.messages(messages);
     responses.safety_identifier("a5c75abeef286919b4bf3ae40bc74c2d9ba03ac1bde3759e470e0f2b7056a5a1");
@@ -155,7 +156,7 @@ async fn test_responses_with_multi_turn_conversations() {
                 // Find the message output in the response
                 let message_output = res.output_text().unwrap();
                 tracing::info!("Message output: {}", message_output);
-                assert!(message_output.len() > 0);
+                assert!(!message_output.is_empty());
 
                 // Save the conversation ID for the next turn
                 conversation_id = res.id.as_ref().unwrap().clone();
@@ -166,7 +167,7 @@ async fn test_responses_with_multi_turn_conversations() {
                 tracing::error!("Error: {} (retrying... {})", e, counter);
                 counter -= 1;
                 if counter == 0 {
-                    assert!(false, "Failed to complete responses after 3 attempts");
+                    panic!("Failed to complete responses after 3 attempts");
                 }
             }
         }
@@ -174,7 +175,7 @@ async fn test_responses_with_multi_turn_conversations() {
 
     // Second interaction in the same conversation
     let mut responses = Responses::new();
-    responses.model_id("gpt-4o-mini");
+    responses.model(ChatModel::from("gpt-4o-mini"));
     let messages = vec![Message::from_string(Role::User, "What's the weather like today?")];
     responses.messages(messages);
     responses.previous_response_id(conversation_id);
@@ -192,14 +193,14 @@ async fn test_responses_with_multi_turn_conversations() {
                 // Find the message output in the response
                 let message_output = res.output_text().unwrap();
                 tracing::info!("Message output: {}", message_output);
-                assert!(message_output.len() > 0);
+                assert!(!message_output.is_empty());
                 break;
             }
             Err(e) => {
                 tracing::error!("Error: {} (retrying... {})", e, counter);
                 counter -= 1;
                 if counter == 0 {
-                    assert!(false, "Failed to complete responses after 3 attempts");
+                    panic!("Failed to complete responses after 3 attempts");
                 }
             }
         }
@@ -210,7 +211,7 @@ async fn test_responses_with_multi_turn_conversations() {
 async fn test_responses_with_tools() {
     init_tracing();
     let mut responses = Responses::new();
-    responses.model_id("gpt-4o-mini");
+    responses.model(ChatModel::from("gpt-4o-mini"));
     responses.instructions("test instructions");
     let messages = vec![Message::from_string(Role::User, "Calculate 2 + 2 using a calculator tool.")];
     responses.messages(messages);
@@ -238,14 +239,14 @@ async fn test_responses_with_tools() {
                     res.output.as_ref().unwrap().iter().find(|output| output.type_name.as_ref().unwrap() == "function_call").unwrap();
                 assert_eq!(function_call_output.type_name.as_ref().unwrap(), "function_call");
                 assert_eq!(function_call_output.name.as_ref().unwrap(), "calculator");
-                assert!(function_call_output.call_id.as_ref().unwrap().len() > 0);
+                assert!(!function_call_output.call_id.as_ref().unwrap().is_empty());
                 break;
             }
             Err(e) => {
                 tracing::error!("Error: {} (retrying... {})", e, counter);
                 counter -= 1;
                 if counter == 0 {
-                    assert!(false, "Failed to complete responses after 3 attempts");
+                    panic!("Failed to complete responses after 3 attempts");
                 }
             }
         }
@@ -268,7 +269,7 @@ async fn test_responses_with_json_schema() {
 
     init_tracing();
     let mut responses = Responses::new();
-    responses.model_id("gpt-4o-mini");
+    responses.model(ChatModel::from("gpt-4o-mini"));
     responses.safety_identifier("a5c75abeef286919b4bf3ae40bc74c2d9ba03ac1bde3759e470e0f2b7056a5a1");
 
     let messages = vec![Message::from_string(Role::User, "What is the capital of France? Also, list some countries with their population.")];
@@ -288,11 +289,11 @@ async fn test_responses_with_json_schema() {
                 // Find the message output in the response
                 let res = serde_json::from_str::<TestResponse>(&res.output_text().unwrap()).unwrap();
                 assert_eq!(res.capital, "Paris");
-                assert!(res.countries.len() > 0);
+                assert!(!res.countries.is_empty());
                 for country in res.countries.iter() {
-                    assert!(country.name.len() > 0);
-                    assert!(country.population.len() > 0);
-                    assert!(country.big_or_small == true || country.big_or_small == false);
+                    assert!(!country.name.is_empty());
+                    assert!(!country.population.is_empty());
+                    assert!(country.big_or_small || !country.big_or_small);
                 }
                 break;
             }
@@ -300,7 +301,7 @@ async fn test_responses_with_json_schema() {
                 tracing::error!("Error: {} (retrying... {})", e, counter);
                 counter -= 1;
                 if counter == 0 {
-                    assert!(false, "Failed to complete responses after 3 attempts");
+                    panic!("Failed to complete responses after 3 attempts");
                 }
             }
         }
@@ -313,7 +314,7 @@ async fn test_responses_with_image_input() {
 
     let mut responses = Responses::new();
     responses.safety_identifier("a5c75abeef286919b4bf3ae40bc74c2d9ba03ac1bde3759e470e0f2b7056a5a1");
-    responses.model_id("gpt-4o-mini").messages(vec![Message::from_message_array(
+    responses.model(ChatModel::from("gpt-4o-mini")).messages(vec![Message::from_message_array(
         Role::User,
         vec![
             Content::from_text("What do you see in this image?"),
@@ -338,7 +339,7 @@ async fn test_responses_with_image_input() {
                 tracing::error!("Error: {} (retrying... {})", e, counter);
                 counter -= 1;
                 if counter == 0 {
-                    assert!(false, "Failed to complete responses after 3 attempts");
+                    panic!("Failed to complete responses after 3 attempts");
                 }
             }
         }
@@ -352,7 +353,7 @@ async fn test_error_handling_missing_messages() {
     let mut responses = Responses::new();
 
     // Set basic required parameters without messages
-    responses.model_id("gpt-4o-mini");
+    responses.model(ChatModel::from("gpt-4o-mini"));
     responses.safety_identifier("a5c75abeef286919b4bf3ae40bc74c2d9ba03ac1bde3759e470e0f2b7056a5a1");
     let response = responses.complete().await;
     tracing::info!("Response result: {:?}", response);
@@ -366,7 +367,7 @@ async fn test_error_handling_empty_messages() {
     let mut responses = Responses::new();
 
     // Set basic required parameters without messages
-    responses.model_id("gpt-4o-mini");
+    responses.model(ChatModel::from("gpt-4o-mini"));
     responses.messages(vec![]); // Empty messages
     responses.safety_identifier("a5c75abeef286919b4bf3ae40bc74c2d9ba03ac1bde3759e470e0f2b7056a5a1");
     let response = responses.complete().await;
@@ -382,7 +383,7 @@ fn test_optional_parameters() {
     let mut responses = Responses::new();
 
     // Set basic required parameters
-    responses.model_id("gpt-4o-mini");
+    responses.model(ChatModel::from("gpt-4o-mini"));
     responses.str_message("Write a short poem about programming in exactly 50 words.");
 
     // Test various optional parameters (use standard model to avoid reasoning model restrictions)
@@ -639,7 +640,7 @@ async fn test_with_model_constructor() {
 // New Endpoint Integration Tests
 // ============================================================================
 
-use openai_tools::responses::request::{NamedFunctionChoice, Prompt, ToolChoice, ToolChoiceMode};
+use openai_tools::responses::request::{ToolChoice, ToolChoiceMode};
 
 /// Integration test: Create and retrieve a response
 #[tokio::test]
